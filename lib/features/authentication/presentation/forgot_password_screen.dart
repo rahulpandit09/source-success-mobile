@@ -1,57 +1,94 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 
-import '../../../core/constants/app_constants.dart';
+import '../../../core/api/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../providers/auth_provider.dart';
+import 'reset_password_screen.dart';
 
-class ForgotPasswordScreen extends StatefulWidget {
+class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
 
-  final _mobileController = TextEditingController();
+  bool _isSubmitting = false;
+  String? _statusMessage;
+  bool _isError = false;
 
   @override
   void dispose() {
-    _mobileController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
-  String? _validateMobile(String? value) {
-    final mobile = value?.trim() ?? '';
-
-    if (mobile.isEmpty) {
-      return 'Please enter your mobile number';
+  String? _validateEmail(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) {
+      return 'Please enter your registered email address';
     }
-
-    if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile)) {
-      return 'Enter a valid 10-digit mobile number';
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      return 'Enter a valid email address';
     }
-
     return null;
   }
 
-  void _handleSendOtp() {
+  Future<void> _handleSendResetLink() async {
+    if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
+    setState(() {
+      _statusMessage = null;
+      _isError = false;
+    });
 
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Validation successful. OTP service is not connected yet.',
-        ),
-      ),
+    setState(() => _isSubmitting = true);
+
+    try {
+      final message = await ref
+          .read(authRepositoryProvider)
+          .forgotPassword(_emailController.text.trim());
+      if (!mounted) return;
+      setState(() {
+        _statusMessage = message.isNotEmpty
+            ? message
+            : 'If the email is registered, reset instructions have been sent.';
+        _isError = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _statusMessage = e.message;
+        _isError = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _statusMessage = 'Unable to send reset instructions right now.';
+        _isError = true;
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  void _openResetPassword() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ResetPasswordScreen()),
     );
   }
 
@@ -80,18 +117,41 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(
                   children: [
-                    _buildBackButton(),
-
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        tooltip: 'Back',
+                        onPressed: _handleBackToLogin,
+                        icon: const Icon(
+                          Icons.arrow_back,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 16),
-
                     const AppLogo(size: 120),
-
                     const SizedBox(height: 24),
-
-                    _buildHeader(),
-
+                    const Text(
+                      'Forgot password?',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Enter your registered email address '
+                      'to receive password reset instructions.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        height: 1.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
                     const SizedBox(height: 32),
-
                     _buildForgotPasswordCard(),
                   ],
                 ),
@@ -100,46 +160,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildBackButton() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: IconButton(
-        tooltip: 'Back',
-        onPressed: _handleBackToLogin,
-        icon: const Icon(Icons.arrow_back, color: AppColors.primary),
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return const Column(
-      children: [
-        Text(
-          'Forgot password?',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
-          ),
-        ),
-
-        SizedBox(height: 12),
-
-        Text(
-          'Enter your registered mobile number '
-          'to reset your password.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 16,
-            height: 1.5,
-            color: AppColors.textSecondary,
-          ),
-        ),
-      ],
     );
   }
 
@@ -162,14 +182,52 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         key: _formKey,
         child: Column(
           children: [
-            _buildMobileField(),
-
+            if (_statusMessage != null) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: _isError
+                      ? AppColors.error.withValues(alpha: 0.08)
+                      : AppColors.successBackground,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Text(
+                  _statusMessage!,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: _isError ? AppColors.error : AppColors.success,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            AppTextField(
+              controller: _emailController,
+              hintText: 'Email address',
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.done,
+              enabled: !_isSubmitting,
+              validator: _validateEmail,
+              prefixIcon: const Icon(
+                Icons.email_outlined,
+                color: AppColors.primary,
+              ),
+            ),
             const SizedBox(height: 24),
-
-            AppButton(text: 'SEND OTP', onPressed: _handleSendOtp),
-
+            AppButton(
+              text: 'SEND RESET INSTRUCTIONS',
+              isLoading: _isSubmitting,
+              onPressed: _isSubmitting ? null : _handleSendResetLink,
+            ),
+            const SizedBox(height: 12),
+            AppButton(
+              text: 'HAVE A RESET TOKEN?',
+              isOutlined: true,
+              onPressed: _isSubmitting ? null : _openResetPassword,
+            ),
             const SizedBox(height: 16),
-
             TextButton.icon(
               onPressed: _handleBackToLogin,
               icon: const Icon(
@@ -184,40 +242,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   fontWeight: FontWeight.w700,
                   color: AppColors.primary,
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMobileField() {
-    return AppTextField(
-      controller: _mobileController,
-      hintText: 'Mobile number',
-      keyboardType: TextInputType.phone,
-      textInputAction: TextInputAction.done,
-      validator: _validateMobile,
-      inputFormatters: [
-        FilteringTextInputFormatter.digitsOnly,
-        LengthLimitingTextInputFormatter(AppConstants.mobileNumberLength),
-      ],
-      prefixIcon: const Padding(
-        padding: EdgeInsets.only(left: 14, right: 10),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.phone, color: AppColors.primary, size: 21),
-            SizedBox(width: 10),
-            Text('🇮🇳', style: TextStyle(fontSize: 17)),
-            SizedBox(width: 8),
-            Text(
-              AppConstants.countryCode,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
               ),
             ),
           ],
