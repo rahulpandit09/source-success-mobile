@@ -70,7 +70,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
-        _statusMessage = e.message;
+        _statusMessage = e.detailedMessage;
         _isError = true;
       });
     } catch (_) {

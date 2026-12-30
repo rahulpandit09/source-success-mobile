@@ -82,7 +82,7 @@ class StudentDashboard extends ConsumerWidget {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
-          childAspectRatio: crossAxisCount == 2 ? 1.25 : 1.15,
+          childAspectRatio: 1.15,
           children: [
             DashboardStatCard(
               title: 'Enrolled Courses',

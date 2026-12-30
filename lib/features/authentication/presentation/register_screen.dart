@@ -232,10 +232,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       }
     } on ApiException catch (e) {
       if (!mounted) return;
-      final detailedMessage = e.fieldErrors.isNotEmpty
-          ? '${e.message}\n${e.fieldErrors.values.join('\n')}'
-          : e.message;
-      setState(() => _apiError = detailedMessage);
+      setState(() => _apiError = e.detailedMessage);
     } catch (_) {
       if (!mounted) return;
       setState(

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_avatar.dart';
@@ -302,19 +303,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 10),
                 AppButton(text: 'LOGOUT', onPressed: _logout),
-                const SizedBox(height: 10),
-                Center(
-                  child: TextButton(
-                    onPressed: _logoutAll,
-                    child: const Text(
-                      'Sign out from all devices',
-                      style: TextStyle(
-                        color: AppColors.error,
-                        fontWeight: FontWeight.w700,
+                if (auth.permissionChecker.hasRole(AppConstants.roleTutor)) ...[
+                  const SizedBox(height: 10),
+                  Center(
+                    child: TextButton(
+                      onPressed: _logoutAll,
+                      child: const Text(
+                        'Sign out from all devices',
+                        style: TextStyle(
+                          color: AppColors.error,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

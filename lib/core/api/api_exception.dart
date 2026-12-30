@@ -35,7 +35,69 @@ class ApiException implements Exception {
   /// rather than a definitive auth/validation rejection.
   bool get isRecoverableNetworkFailure => isNetworkError || isTimeout;
 
-  String? fieldError(String field) => fieldErrors[field];
+  String? fieldError(String field) =>
+      fieldErrors[field] ?? fieldErrors[normalizeFieldName(field)];
+
+  /// Returns [message] combined with any field-level validation details.
+  String get detailedMessage {
+    if (fieldErrors.isNotEmpty) {
+      final lines = fieldErrors.entries.map((entry) {
+        final label = _humanizeFieldName(entry.key);
+        return '$label: ${entry.value}';
+      });
+      return '$message\n${lines.join('\n')}';
+    }
+    final extras = errors
+        .map((e) => (e['detail'] ?? e['message'] ?? e['msg'] ?? '').trim())
+        .where((text) => text.isNotEmpty && text != message)
+        .toList();
+    if (extras.isNotEmpty) {
+      return '$message\n${extras.join('\n')}';
+    }
+    return message;
+  }
+
+  static String normalizeFieldName(String raw) {
+    var field = raw.trim();
+    for (final prefix in const ['body.', 'query.', 'path.']) {
+      if (field.startsWith(prefix)) {
+        field = field.substring(prefix.length);
+      }
+    }
+    return field;
+  }
+
+  static String _humanizeFieldName(String field) {
+    final normalized = normalizeFieldName(field);
+    if (normalized.isEmpty) return 'Field';
+    return normalized
+        .split(RegExp(r'[._]+'))
+        .where((part) => part.isNotEmpty)
+        .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+        .join(' ');
+  }
+
+  static Map<String, String> extractFieldErrors(
+    List<Map<String, String>>? errorEntries,
+  ) {
+    final result = <String, String>{};
+    if (errorEntries == null) return result;
+    for (final entry in errorEntries) {
+      final rawField = entry['field'] ?? entry['loc'];
+      final detail = (entry['detail'] ?? entry['message'] ?? entry['msg'])
+          ?.trim();
+      if (rawField != null &&
+          rawField.trim().isNotEmpty &&
+          detail != null &&
+          detail.isNotEmpty) {
+        final field = normalizeFieldName(rawField);
+        if (field.isNotEmpty) {
+          result[field] = detail;
+        }
+      }
+    }
+    return result;
+  }
 
   factory ApiException.fromDioException(DioException error) {
     if (error.error is ApiException) {
@@ -60,13 +122,15 @@ class ApiException implements Exception {
       case DioExceptionType.connectionError:
       case DioExceptionType.badCertificate:
         return const ApiException(
-          message: 'Unable to reach the server. Please check your internet connection.',
+          message:
+              'Unable to reach the server. Please check your internet connection.',
           isNetworkError: true,
         );
       case DioExceptionType.unknown:
         if (error.response == null) {
           return const ApiException(
-            message: 'Network error occurred. Please check your connection and try again.',
+            message:
+                'Network error occurred. Please check your connection and try again.',
             isNetworkError: true,
           );
         }
@@ -101,13 +165,7 @@ class ApiException implements Exception {
       final parsedEnvelopeErrors = ApiResponse.parseErrorList(map['errors']);
       if (parsedEnvelopeErrors != null) {
         errorList = parsedEnvelopeErrors;
-        for (final entry in parsedEnvelopeErrors) {
-          final field = entry['field'] ?? entry['loc'];
-          final detail = entry['message'] ?? entry['msg'];
-          if (field != null && field.isNotEmpty && detail != null) {
-            fieldErrors[field] = detail;
-          }
-        }
+        fieldErrors.addAll(extractFieldErrors(parsedEnvelopeErrors));
       }
 
       // Non-envelope FastAPI error format (`{"detail": ...}`).

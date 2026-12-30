@@ -187,14 +187,7 @@ class ApiClient {
       }
       final parsed = ApiResponse<T>.fromJson(body, fromData: fromData);
       if (!parsed.success) {
-        final fieldErrors = <String, String>{};
-        for (final entry in parsed.errors ?? const <Map<String, String>>[]) {
-          final field = entry['field'] ?? entry['loc'];
-          final msg = entry['message'] ?? entry['msg'];
-          if (field != null && field.isNotEmpty && msg != null) {
-            fieldErrors[field] = msg;
-          }
-        }
+        final fieldErrors = ApiException.extractFieldErrors(parsed.errors);
         throw ApiException(
           message: parsed.message.isNotEmpty
               ? parsed.message

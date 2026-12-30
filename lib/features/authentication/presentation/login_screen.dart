@@ -74,7 +74,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           );
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() => _inlineError = e.message);
+      setState(() => _inlineError = e.detailedMessage);
     } catch (_) {
       if (!mounted) return;
       setState(

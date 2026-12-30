@@ -81,7 +81,7 @@ class TeacherDashboard extends ConsumerWidget {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
-          childAspectRatio: 1.25,
+          childAspectRatio: 1.15,
           children: [
             DashboardStatCard(
               title: 'Assigned Courses',

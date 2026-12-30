@@ -198,7 +198,7 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
-          childAspectRatio: crossAxisCount == 2 ? 1.25 : 1.15,
+          childAspectRatio: 1.15,
           children: [
             DashboardStatCard(
               title: 'Total Students',

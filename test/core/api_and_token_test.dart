@@ -101,6 +101,36 @@ void main() {
       expect(err429.isRateLimited, isTrue);
       expect(err429.retryAfterSeconds, 30);
       expect(err429.message, contains('30 seconds'));
+
+      final envelope422 = ApiException.fromDioException(
+        DioException(
+          requestOptions: RequestOptions(path: '/users'),
+          type: DioExceptionType.badResponse,
+          response: Response(
+            requestOptions: RequestOptions(path: '/users'),
+            statusCode: 422,
+            data: {
+              'success': false,
+              'message': 'Validation error',
+              'data': null,
+              'errors': [
+                {
+                  'field': 'body.username',
+                  'detail': 'Username may only contain letters and numbers',
+                },
+              ],
+            },
+          ),
+        ),
+      );
+      expect(
+        envelope422.fieldError('username'),
+        'Username may only contain letters and numbers',
+      );
+      expect(
+        envelope422.detailedMessage,
+        contains('Username: Username may only contain letters and numbers'),
+      );
     });
 
     test('handles 403, 404, 409, 500, timeout and cancel cleanly', () {

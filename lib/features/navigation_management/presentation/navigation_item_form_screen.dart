@@ -168,7 +168,7 @@ class _NavigationItemFormScreenState
       }
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.message);
+      setState(() => _error = e.detailedMessage);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

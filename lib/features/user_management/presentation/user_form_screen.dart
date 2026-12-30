@@ -226,11 +226,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
       }
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e.fieldErrors.isNotEmpty
-            ? '${e.message}\n${e.fieldErrors.values.join('\n')}'
-            : e.message;
-      });
+      setState(() => _error = e.detailedMessage);
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
