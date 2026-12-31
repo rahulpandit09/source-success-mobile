@@ -18,10 +18,11 @@ class StudentDashboard extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     final nav = ref.watch(accessibleNavigationProvider);
     final user = auth.user;
+    final colors = context.appColors;
 
     return RefreshIndicator(
       onRefresh: () => ref.read(authProvider.notifier).refreshCurrentUser(),
-      color: AppColors.primary,
+      color: colors.primary,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -32,24 +33,24 @@ class StudentDashboard extends ConsumerWidget {
             subtitle: 'Continue learning with your courses, notes, and tests.',
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Learning Overview',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 10),
-          _buildStatGrid(),
+          _buildStatGrid(colors),
           if (nav.quickActions.isNotEmpty) ...[
             const SizedBox(height: 22),
-            const Text(
+            Text(
               'Quick Actions',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: colors.textPrimary,
               ),
             ),
             const SizedBox(height: 10),
@@ -59,11 +60,11 @@ class StudentDashboard extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Course, test, and score statistics will populate automatically when the academic APIs are published.',
             style: TextStyle(
               fontSize: 12,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
               height: 1.4,
             ),
           ),
@@ -72,7 +73,7 @@ class StudentDashboard extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatGrid() {
+  Widget _buildStatGrid(AppThemeColors colors) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final crossAxisCount = constraints.maxWidth >= 680 ? 4 : 2;
@@ -96,7 +97,7 @@ class StudentDashboard extends ConsumerWidget {
               value: '—',
               subtitle: 'API not configured',
               icon: Icons.fact_check_outlined,
-              accentColor: AppColors.success,
+              accentColor: colors.success,
               onTap: () => onSelectRoute('/tests'),
             ),
             DashboardStatCard(
@@ -104,7 +105,7 @@ class StudentDashboard extends ConsumerWidget {
               value: '—',
               subtitle: 'API not configured',
               icon: Icons.emoji_events_outlined,
-              accentColor: AppColors.warning,
+              accentColor: colors.warning,
               onTap: () => onSelectRoute('/results'),
             ),
             DashboardStatCard(
@@ -112,7 +113,7 @@ class StudentDashboard extends ConsumerWidget {
               value: '—',
               subtitle: 'API not configured',
               icon: Icons.calendar_today_outlined,
-              accentColor: AppColors.primary,
+              accentColor: colors.primary,
               onTap: () => onSelectRoute('/tests/mock'),
             ),
           ],

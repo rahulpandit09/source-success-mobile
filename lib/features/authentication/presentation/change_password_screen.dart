@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +6,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../providers/auth_provider.dart';
 
@@ -28,6 +30,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   bool _obscureNew = true;
   bool _obscureConfirm = true;
   bool _isSubmitting = false;
+  bool _showingExitDialog = false;
   String? _error;
 
   @override
@@ -74,16 +77,36 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     }
   }
 
+  Future<void> _handleMandatoryBack(bool didPop) async {
+    if (didPop || _showingExitDialog || !mounted) return;
+    _showingExitDialog = true;
+    try {
+      final shouldExit = await AppDialog.confirm(
+        context,
+        title: 'Exit App',
+        message: 'Are you sure you want to exit VidyaSetu?',
+        confirmText: 'Exit',
+        cancelText: 'Stay',
+      );
+      if (shouldExit && mounted) {
+        await SystemNavigator.pop();
+      }
+    } finally {
+      _showingExitDialog = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final colors = context.appColors;
+    final scaffold = Scaffold(
       appBar: AppBar(
         title: Text(
           widget.isMandatory ? 'Update Password Required' : 'Change Password',
         ),
         automaticallyImplyLeading: !widget.isMandatory,
-        backgroundColor: AppColors.white,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.textPrimary,
         actions: [
           if (widget.isMandatory)
             TextButton(
@@ -111,21 +134,21 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppColors.warningBackground,
+                            color: colors.warningBackground,
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(
                                 Icons.warning_amber_rounded,
-                                color: AppColors.warning,
+                                color: colors.warning,
                               ),
-                              SizedBox(width: 10),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   'For your security, please set a new password before continuing to your dashboard.',
                                   style: TextStyle(
-                                    color: AppColors.warning,
+                                    color: colors.warning,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -140,13 +163,13 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppColors.error.withValues(alpha: 0.08),
+                            color: colors.errorBackground,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
                             _error!,
-                            style: const TextStyle(
-                              color: AppColors.error,
+                            style: TextStyle(
+                              color: colors.error,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -159,9 +182,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                         hintText: 'Current password',
                         obscureText: _obscureCurrent,
                         enabled: !_isSubmitting,
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.lock_outline,
-                          color: AppColors.primary,
+                          color: colors.primary,
                         ),
                         suffixIcon: IconButton(
                           onPressed: () => setState(
@@ -171,7 +194,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                             _obscureCurrent
                                 ? Icons.visibility
                                 : Icons.visibility_off,
-                            color: AppColors.primary,
+                            color: colors.primary,
                           ),
                         ),
                         validator: (value) {
@@ -187,9 +210,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                         hintText: 'New password',
                         obscureText: _obscureNew,
                         enabled: !_isSubmitting,
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.lock_reset_outlined,
-                          color: AppColors.primary,
+                          color: colors.primary,
                         ),
                         suffixIcon: IconButton(
                           onPressed: () =>
@@ -198,7 +221,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                             _obscureNew
                                 ? Icons.visibility
                                 : Icons.visibility_off,
-                            color: AppColors.primary,
+                            color: colors.primary,
                           ),
                         ),
                         validator: (value) {
@@ -218,9 +241,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                         obscureText: _obscureConfirm,
                         enabled: !_isSubmitting,
                         textInputAction: TextInputAction.done,
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.lock_outline,
-                          color: AppColors.primary,
+                          color: colors.primary,
                         ),
                         suffixIcon: IconButton(
                           onPressed: () => setState(
@@ -230,7 +253,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                             _obscureConfirm
                                 ? Icons.visibility
                                 : Icons.visibility_off,
-                            color: AppColors.primary,
+                            color: colors.primary,
                           ),
                         ),
                         validator: (value) {
@@ -254,6 +277,18 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           ),
         ),
       ),
+    );
+
+    if (!widget.isMandatory) {
+      return scaffold;
+    }
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        _handleMandatoryBack(didPop);
+      },
+      child: scaffold,
     );
   }
 }

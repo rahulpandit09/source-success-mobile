@@ -3,21 +3,32 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_controller.dart';
 import 'features/authentication/presentation/change_password_screen.dart';
 import 'features/authentication/presentation/login_screen.dart';
 import 'features/authentication/presentation/splash_screen.dart';
 import 'features/authentication/providers/auth_provider.dart';
 import 'features/dashboard/presentation/dashboard_screen.dart';
 
-class MyApp extends StatelessWidget {
+class MyApp extends ConsumerWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appearance = ref.watch(themeControllerProvider);
+
     return MaterialApp(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
+      theme: AppTheme.buildTheme(
+        preferences: appearance,
+        brightness: Brightness.light,
+      ),
+      darkTheme: AppTheme.buildTheme(
+        preferences: appearance,
+        brightness: Brightness.dark,
+      ),
+      themeMode: appearance.themeMode,
       home: const AuthGate(),
     );
   }

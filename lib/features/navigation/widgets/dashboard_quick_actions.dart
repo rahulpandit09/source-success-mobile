@@ -12,6 +12,7 @@ class QuickActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return AppCard(
       onTap: onTap,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
@@ -22,12 +23,12 @@ class QuickActionCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.infoBackground,
+              color: colors.infoBackground,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
               NavigationIconRegistry.resolve(item.icon),
-              color: AppColors.primary,
+              color: colors.primary,
               size: 24,
             ),
           ),
@@ -37,10 +38,10 @@ class QuickActionCard extends StatelessWidget {
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
               height: 1.2,
             ),
           ),

@@ -77,4 +77,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('Hide password'), findsOneWidget);
   });
+
+  testWidgets(
+    'Login form configures AutofillGroup and credential autofillHints',
+    (tester) async {
+      await tester.pumpWidget(buildTestApp());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AutofillGroup), findsOneWidget);
+      final fields = tester
+          .widgetList<TextField>(find.byType(TextField))
+          .toList();
+      expect(fields.length, 2);
+      expect(
+        fields[0].autofillHints,
+        containsAll([AutofillHints.username, AutofillHints.email]),
+      );
+      expect(fields[1].autofillHints, contains(AutofillHints.password));
+    },
+  );
+
+  testWidgets('Login form configures AutofillGroup and credential autofillHints', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AutofillGroup), findsOneWidget);
+    final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
+    expect(fields.length, 2);
+    expect(
+      fields[0].autofillHints,
+      containsAll([AutofillHints.username, AutofillHints.email]),
+    );
+    expect(fields[1].autofillHints, contains(AutofillHints.password));
+  });
 }

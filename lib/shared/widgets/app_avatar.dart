@@ -33,7 +33,7 @@ class AppAvatar extends StatelessWidget {
     final resolvedUrl = config.resolveMediaUrl(imageUrl);
 
     if (resolvedUrl == null) {
-      return _buildFallback();
+      return _buildFallback(context);
     }
 
     return SizedBox(
@@ -44,26 +44,27 @@ class AppAvatar extends StatelessWidget {
           resolvedUrl,
           fit: BoxFit.cover,
           // Do not attach authentication tokens to image fetches or external URLs.
-          errorBuilder: (_, _, _) => _buildFallback(),
+          errorBuilder: (_, _, _) => _buildFallback(context),
           loadingBuilder: (context, child, loadingProgress) {
             if (loadingProgress == null) return child;
-            return _buildFallback();
+            return _buildFallback(context);
           },
         ),
       ),
     );
   }
 
-  Widget _buildFallback() {
+  Widget _buildFallback(BuildContext context) {
+    final colors = context.appColors;
     return CircleAvatar(
       radius: radius,
-      backgroundColor: AppColors.infoBackground,
+      backgroundColor: colors.infoBackground,
       child: Text(
         _initials,
         style: TextStyle(
           fontSize: radius * 0.72,
           fontWeight: FontWeight.w700,
-          color: AppColors.primary,
+          color: colors.primary,
         ),
       ),
     );

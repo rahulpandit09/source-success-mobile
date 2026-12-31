@@ -18,10 +18,11 @@ class TeacherDashboard extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     final nav = ref.watch(accessibleNavigationProvider);
     final user = auth.user;
+    final colors = context.appColors;
 
     return RefreshIndicator(
       onRefresh: () => ref.read(authProvider.notifier).refreshCurrentUser(),
-      color: AppColors.primary,
+      color: colors.primary,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -31,24 +32,24 @@ class TeacherDashboard extends ConsumerWidget {
             subtitle: 'Manage your teaching schedule, batches, and students.',
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Teaching Overview',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 10),
-          _buildStatGrid(),
+          _buildStatGrid(colors),
           if (nav.quickActions.isNotEmpty) ...[
             const SizedBox(height: 22),
-            const Text(
+            Text(
               'Quick Actions',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: colors.textPrimary,
               ),
             ),
             const SizedBox(height: 10),
@@ -58,11 +59,11 @@ class TeacherDashboard extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Assigned courses, batches, and class metrics will display here once the corresponding backend APIs are available.',
             style: TextStyle(
               fontSize: 12,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
               height: 1.4,
             ),
           ),
@@ -71,7 +72,7 @@ class TeacherDashboard extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatGrid() {
+  Widget _buildStatGrid(AppThemeColors colors) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final crossAxisCount = constraints.maxWidth >= 720 ? 3 : 2;
@@ -102,7 +103,7 @@ class TeacherDashboard extends ConsumerWidget {
               value: '—',
               subtitle: 'API not configured',
               icon: Icons.school_outlined,
-              accentColor: AppColors.success,
+              accentColor: colors.success,
               onTap: () => onSelectRoute('/attendance'),
             ),
             DashboardStatCard(
@@ -110,7 +111,7 @@ class TeacherDashboard extends ConsumerWidget {
               value: '—',
               subtitle: 'API not configured',
               icon: Icons.assignment_outlined,
-              accentColor: AppColors.warning,
+              accentColor: colors.warning,
               onTap: () => onSelectRoute('/tests'),
             ),
             DashboardStatCard(

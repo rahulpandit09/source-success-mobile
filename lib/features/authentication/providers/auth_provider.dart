@@ -28,6 +28,7 @@ class AuthState {
   final bool mustChangePassword;
   final String? message;
   final bool hasRecoverableRestoreError;
+  final int profileImageRevision;
 
   const AuthState({
     required this.status,
@@ -40,6 +41,7 @@ class AuthState {
     this.mustChangePassword = false,
     this.message,
     this.hasRecoverableRestoreError = false,
+    this.profileImageRevision = 0,
   });
 
   const AuthState.initializing() : this(status: AuthStatus.initializing);
@@ -65,6 +67,7 @@ class AuthState {
     String? message,
     bool clearMessage = false,
     bool? hasRecoverableRestoreError,
+    int? profileImageRevision,
   }) {
     return AuthState(
       status: status ?? this.status,
@@ -78,6 +81,7 @@ class AuthState {
       message: clearMessage ? null : (message ?? this.message),
       hasRecoverableRestoreError:
           hasRecoverableRestoreError ?? this.hasRecoverableRestoreError,
+      profileImageRevision: profileImageRevision ?? this.profileImageRevision,
     );
   }
 }
@@ -244,6 +248,7 @@ class AuthController extends Notifier<AuthState> {
       permissions: me.permissions,
       navigation: me.navigation,
       mustChangePassword: me.user.mustChangePassword,
+      profileImageRevision: state.profileImageRevision + 1,
     );
   }
 
@@ -255,6 +260,7 @@ class AuthController extends Notifier<AuthState> {
         profileImageUrl: url,
         clearProfileImage: url == null || url.isEmpty,
       ),
+      profileImageRevision: state.profileImageRevision + 1,
     );
   }
 

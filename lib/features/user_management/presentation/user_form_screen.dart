@@ -238,12 +238,13 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   Widget build(BuildContext context) {
     final roleCodes = _roles.map((r) => r.roleCode).toList();
     final stateNames = _states.map((s) => s.name).toList();
+    final colors = context.appColors;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.isEditing ? 'Edit User' : 'Add User'),
-        backgroundColor: AppColors.white,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.textPrimary,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -262,13 +263,13 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppColors.error.withValues(alpha: 0.08),
+                            color: colors.errorBackground,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
                             _error!,
-                            style: const TextStyle(
-                              color: AppColors.error,
+                            style: TextStyle(
+                              color: colors.error,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -299,9 +300,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                         labelText: 'Full Name *',
                         hintText: 'Enter full name',
                         enabled: !_isSubmitting,
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.person_outline,
-                          color: AppColors.primary,
+                          color: colors.primary,
                         ),
                         validator: (v) {
                           if (v == null || v.trim().length < 2) {
@@ -321,9 +322,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                           FilteringTextInputFormatter.digitsOnly,
                           LengthLimitingTextInputFormatter(15),
                         ],
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.phone_outlined,
-                          color: AppColors.primary,
+                          color: colors.primary,
                         ),
                         validator: (v) {
                           if (v == null || v.trim().length < 10) {
@@ -339,9 +340,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                         hintText: 'Email address (optional)',
                         keyboardType: TextInputType.emailAddress,
                         enabled: !_isSubmitting,
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.email_outlined,
-                          color: AppColors.primary,
+                          color: colors.primary,
                         ),
                         validator: (v) {
                           final text = v?.trim() ?? '';
@@ -359,9 +360,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                         labelText: 'Username',
                         hintText: 'Username (optional)',
                         enabled: !_isSubmitting,
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.alternate_email,
-                          color: AppColors.primary,
+                          color: colors.primary,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -434,9 +435,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                           obscureText: _obscurePassword,
                           enabled: !_isSubmitting,
                           textInputAction: TextInputAction.done,
-                          prefixIcon: const Icon(
+                          prefixIcon: Icon(
                             Icons.lock_outline,
-                            color: AppColors.primary,
+                            color: colors.primary,
                           ),
                           suffixIcon: IconButton(
                             onPressed: () => setState(
@@ -446,7 +447,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                               _obscurePassword
                                   ? Icons.visibility
                                   : Icons.visibility_off,
-                              color: AppColors.primary,
+                              color: colors.primary,
                             ),
                           ),
                           validator: (v) {

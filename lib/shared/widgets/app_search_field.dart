@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 
 class AppSearchField extends StatelessWidget {
   final TextEditingController controller;
@@ -20,6 +21,7 @@ class AppSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,
       builder: (context, value, _) {
@@ -28,22 +30,23 @@ class AppSearchField extends StatelessWidget {
           onChanged: onChanged,
           onSubmitted: onSubmitted == null ? null : (_) => onSubmitted!(),
           textInputAction: TextInputAction.search,
-          style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
+          style: AppTheme.inputTextStyle(
+            context,
+            fontSize: 15,
+            color: colors.textPrimary,
+          ),
           decoration: InputDecoration(
             hintText: hintText,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 12,
             ),
-            prefixIcon: const Icon(Icons.search, color: AppColors.primary),
+            prefixIcon: Icon(Icons.search, color: colors.primary),
             suffixIcon: value.text.isEmpty
                 ? null
                 : IconButton(
                     tooltip: 'Clear search',
-                    icon: const Icon(
-                      Icons.close,
-                      color: AppColors.textSecondary,
-                    ),
+                    icon: Icon(Icons.close, color: colors.textSecondary),
                     onPressed: () {
                       controller.clear();
                       onChanged?.call('');

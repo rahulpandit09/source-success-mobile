@@ -18,13 +18,14 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final child = isLoading
         ? SizedBox(
             height: 22,
             width: 22,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: isOutlined ? AppColors.primary : AppColors.white,
+              color: isOutlined ? colors.primary : colors.onPrimary,
             ),
           )
         : Text(
@@ -43,8 +44,8 @@ class AppButton extends StatelessWidget {
           ? OutlinedButton(
               onPressed: isLoading ? null : onPressed,
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primary, width: 2),
+                foregroundColor: colors.primary,
+                side: BorderSide(color: colors.primary, width: 2),
                 shape: shape,
               ),
               child: child,
@@ -52,8 +53,8 @@ class AppButton extends StatelessWidget {
           : ElevatedButton(
               onPressed: isLoading ? null : onPressed,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.white,
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
                 elevation: 0,
                 shape: shape,
               ),

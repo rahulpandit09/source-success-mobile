@@ -24,6 +24,7 @@ class ModuleFoundationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Center(
@@ -36,11 +37,11 @@ class ModuleFoundationScreen extends StatelessWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.all(18),
-                  decoration: const BoxDecoration(
-                    color: AppColors.infoBackground,
+                  decoration: BoxDecoration(
+                    color: colors.infoBackground,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, size: 40, color: AppColors.primary),
+                  child: Icon(icon, size: 40, color: colors.primary),
                 ),
                 const SizedBox(height: 16),
                 const AppStatusBadge(
@@ -51,20 +52,20 @@ class ModuleFoundationScreen extends StatelessWidget {
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   description,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     height: 1.5,
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -74,15 +75,15 @@ class ModuleFoundationScreen extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceMuted,
+                    color: colors.surfaceMuted,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     'Route: $route',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      fontFamily: 'monospace',
-                      color: AppColors.textSecondary,
+                      fontFamily: 'JetBrainsMono',
+                      color: colors.textSecondary,
                     ),
                   ),
                 ),

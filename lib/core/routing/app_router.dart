@@ -77,6 +77,7 @@ class UnavailableRouteScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return AppEmptyState(
       icon: Icons.extension_off_outlined,
       title: 'Page Unavailable',
@@ -85,8 +86,8 @@ class UnavailableRouteScreen extends StatelessWidget {
       action: ElevatedButton.icon(
         onPressed: onBackToDashboard,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.white,
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
         ),
         icon: const Icon(Icons.home_outlined),
         label: const Text('Go to Dashboard'),

@@ -8,7 +8,7 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry? margin;
   final VoidCallback? onTap;
   final double borderRadius;
-  final Color color;
+  final Color? color;
   final bool showBorder;
 
   const AppCard({
@@ -18,17 +18,16 @@ class AppCard extends StatelessWidget {
     this.margin,
     this.onTap,
     this.borderRadius = 20,
-    this.color = AppColors.white,
+    this.color,
     this.showBorder = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(borderRadius),
-      side: showBorder
-          ? const BorderSide(color: AppColors.border)
-          : BorderSide.none,
+      side: showBorder ? BorderSide(color: colors.border) : BorderSide.none,
     );
 
     return Container(
@@ -37,14 +36,14 @@ class AppCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: colors.cardShadow,
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Material(
-        color: color,
+        color: color ?? colors.surface,
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: onTap != null

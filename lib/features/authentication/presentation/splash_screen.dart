@@ -28,6 +28,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
+    final colors = context.appColors;
     final showOfflineRetry =
         authState.status == AuthStatus.failure &&
         authState.hasRecoverableRestoreError;
@@ -35,11 +36,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     return Scaffold(
       body: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColors.gradientStart, AppColors.white],
+            colors: [colors.gradientStart, colors.surface],
           ),
         ),
         child: SafeArea(
@@ -53,22 +54,22 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   children: [
                     const AppLogo(size: 132),
                     const SizedBox(height: 24),
-                    const Text(
+                    Text(
                       AppConstants.appName,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                        color: colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       AppConstants.coachingName,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
-                        color: AppColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 36),
@@ -77,9 +78,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                         authState.message ??
                             'Unable to reach the server right now.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.textSecondary,
+                          color: colors.textSecondary,
                           height: 1.4,
                         ),
                       ),
@@ -99,16 +100,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                         },
                       ),
                     ] else ...[
-                      const CircularProgressIndicator(
-                        color: AppColors.primary,
+                      CircularProgressIndicator(
+                        color: colors.primary,
                         strokeWidth: 3,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
+                      Text(
                         'Restoring your session...',
                         style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.textSecondary,
+                          color: colors.textSecondary,
                         ),
                       ),
                     ],

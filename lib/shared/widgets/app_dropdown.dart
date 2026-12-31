@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 
 class AppDropdown extends StatelessWidget {
   final String hintText;
@@ -24,31 +25,33 @@ class AppDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final itemStyle = AppTheme.inputTextStyle(
+      context,
+      fontSize: 16,
+      color: colors.textPrimary,
+    );
     return DropdownButtonFormField<String>(
       key: ValueKey(value),
       initialValue: value,
       isExpanded: true,
       validator: validator,
       onChanged: enabled ? onChanged : null,
-      dropdownColor: AppColors.white,
-      icon: const Icon(Icons.arrow_drop_down, color: AppColors.primary),
+      dropdownColor: colors.surface,
+      icon: Icon(Icons.arrow_drop_down, color: colors.primary),
       borderRadius: BorderRadius.circular(16),
       decoration: InputDecoration(
         hintText: hintText,
-        prefixIcon: icon == null ? null : Icon(icon, color: AppColors.primary),
+        prefixIcon: icon == null ? null : Icon(icon, color: colors.primary),
       ),
       hint: Text(
         hintText,
-        style: const TextStyle(color: AppColors.textSecondary, fontSize: 16),
+        style: itemStyle.copyWith(color: colors.textSecondary),
       ),
       items: items.map((item) {
         return DropdownMenuItem<String>(
           value: item,
-          child: Text(
-            item,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 16, color: AppColors.textPrimary),
-          ),
+          child: Text(item, overflow: TextOverflow.ellipsis, style: itemStyle),
         );
       }).toList(),
     );

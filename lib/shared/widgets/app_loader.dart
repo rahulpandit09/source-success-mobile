@@ -10,6 +10,7 @@ class AppLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -19,9 +20,9 @@ class AppLoader extends StatelessWidget {
             SizedBox(
               height: size,
               width: size,
-              child: const CircularProgressIndicator(
+              child: CircularProgressIndicator(
                 strokeWidth: 3,
-                color: AppColors.primary,
+                color: colors.primary,
               ),
             ),
             if (message != null && message!.isNotEmpty) ...[
@@ -29,10 +30,7 @@ class AppLoader extends StatelessWidget {
               Text(
                 message!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
+                style: TextStyle(fontSize: 14, color: colors.textSecondary),
               ),
             ],
           ],

@@ -74,20 +74,21 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Reset Password'),
-        backgroundColor: AppColors.gradientStart,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: colors.gradientStart,
+        foregroundColor: colors.textPrimary,
         elevation: 0,
       ),
       body: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColors.gradientStart, AppColors.white],
+            colors: [colors.gradientStart, colors.surface],
           ),
         ),
         child: SafeArea(
@@ -103,11 +104,12 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: AppColors.white,
+                        color: colors.surface,
                         borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: colors.border),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.08),
+                            color: colors.cardShadow,
                             blurRadius: 18,
                             offset: const Offset(0, 6),
                           ),
@@ -122,15 +124,13 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: AppColors.error.withValues(
-                                    alpha: 0.08,
-                                  ),
+                                  color: colors.errorBackground,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
                                   _error!,
-                                  style: const TextStyle(
-                                    color: AppColors.error,
+                                  style: TextStyle(
+                                    color: colors.error,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -142,9 +142,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                               controller: _tokenController,
                               hintText: 'Recovery token',
                               enabled: !_isSubmitting,
-                              prefixIcon: const Icon(
+                              prefixIcon: Icon(
                                 Icons.key_outlined,
-                                color: AppColors.primary,
+                                color: colors.primary,
                               ),
                               validator: (value) {
                                 final token = value?.trim() ?? '';
@@ -160,9 +160,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                               hintText: 'New password',
                               obscureText: _obscurePassword,
                               enabled: !_isSubmitting,
-                              prefixIcon: const Icon(
+                              prefixIcon: Icon(
                                 Icons.lock_outline,
-                                color: AppColors.primary,
+                                color: colors.primary,
                               ),
                               suffixIcon: IconButton(
                                 onPressed: () => setState(
@@ -172,7 +172,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                                   _obscurePassword
                                       ? Icons.visibility
                                       : Icons.visibility_off,
-                                  color: AppColors.primary,
+                                  color: colors.primary,
                                 ),
                               ),
                               validator: (value) {
@@ -189,9 +189,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                               obscureText: _obscureConfirm,
                               enabled: !_isSubmitting,
                               textInputAction: TextInputAction.done,
-                              prefixIcon: const Icon(
+                              prefixIcon: Icon(
                                 Icons.lock_outline,
-                                color: AppColors.primary,
+                                color: colors.primary,
                               ),
                               suffixIcon: IconButton(
                                 onPressed: () => setState(
@@ -201,7 +201,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                                   _obscureConfirm
                                       ? Icons.visibility
                                       : Icons.visibility_off,
-                                  color: AppColors.primary,
+                                  color: colors.primary,
                                 ),
                               ),
                               validator: (value) {

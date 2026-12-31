@@ -22,24 +22,13 @@ class AppStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final (bg, fg) = switch (tone) {
-      StatusBadgeTone.success => (
-        AppColors.successBackground,
-        AppColors.success,
-      ),
-      StatusBadgeTone.warning => (
-        AppColors.warningBackground,
-        AppColors.warning,
-      ),
-      StatusBadgeTone.error => (
-        AppColors.error.withValues(alpha: 0.12),
-        AppColors.error,
-      ),
-      StatusBadgeTone.neutral => (
-        AppColors.surfaceMuted,
-        AppColors.textSecondary,
-      ),
-      StatusBadgeTone.info => (AppColors.infoBackground, AppColors.primary),
+      StatusBadgeTone.success => (colors.successBackground, colors.success),
+      StatusBadgeTone.warning => (colors.warningBackground, colors.warning),
+      StatusBadgeTone.error => (colors.errorBackground, colors.error),
+      StatusBadgeTone.neutral => (colors.surfaceMuted, colors.textSecondary),
+      StatusBadgeTone.info => (colors.infoBackground, colors.primary),
     };
 
     return Container(

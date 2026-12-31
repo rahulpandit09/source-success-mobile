@@ -8,7 +8,7 @@ class DashboardStatCard extends StatelessWidget {
   final String value;
   final String? subtitle;
   final IconData icon;
-  final Color accentColor;
+  final Color? accentColor;
   final VoidCallback? onTap;
 
   const DashboardStatCard({
@@ -17,12 +17,14 @@ class DashboardStatCard extends StatelessWidget {
     required this.value,
     required this.icon,
     this.subtitle,
-    this.accentColor = AppColors.primary,
+    this.accentColor,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final accent = accentColor ?? colors.primary;
     return AppCard(
       onTap: onTap,
       padding: const EdgeInsets.all(14),
@@ -34,20 +36,20 @@ class DashboardStatCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: accentColor.withValues(alpha: 0.12),
+              color: accent.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, size: 20, color: accentColor),
+            child: Icon(icon, size: 20, color: accent),
           ),
           const SizedBox(height: 12),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -55,10 +57,10 @@ class DashboardStatCard extends StatelessWidget {
             title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
           if (subtitle != null && subtitle!.isNotEmpty) ...[
@@ -67,10 +69,7 @@ class DashboardStatCard extends StatelessWidget {
               subtitle!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 11, color: colors.textSecondary),
             ),
           ],
         ],

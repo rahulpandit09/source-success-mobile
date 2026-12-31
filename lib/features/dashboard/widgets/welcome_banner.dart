@@ -20,19 +20,23 @@ class WelcomeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final startColor = colors.palette.primary;
+    final endColor = colors.palette.darkAccent;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.primary, Color(0xFF1558B0)],
+          colors: [startColor, endColor],
         ),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.25),
+            color: startColor.withValues(alpha: 0.28),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -57,7 +61,7 @@ class WelcomeBanner extends StatelessWidget {
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
-              color: AppColors.white,
+              color: Colors.white,
             ),
           ),
           const SizedBox(height: 6),
@@ -88,7 +92,7 @@ class WelcomeBanner extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.white,
+                      color: Colors.white,
                     ),
                   ),
                 ),

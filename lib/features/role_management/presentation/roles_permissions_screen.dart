@@ -192,15 +192,16 @@ class _RolesPermissionsScreenState extends ConsumerState<RolesPermissionsScreen>
       return AppErrorState(message: _error!, onRetry: _loadInitial);
     }
 
+    final colors = context.appColors;
     return Column(
       children: [
         Material(
-          color: AppColors.white,
+          color: colors.surface,
           child: TabBar(
             controller: _tabController,
-            labelColor: AppColors.primary,
-            unselectedLabelColor: AppColors.textSecondary,
-            indicatorColor: AppColors.primary,
+            labelColor: colors.primary,
+            unselectedLabelColor: colors.textSecondary,
+            indicatorColor: colors.primary,
             tabs: const [
               Tab(text: 'Roles'),
               Tab(text: 'Permissions'),
@@ -235,18 +236,19 @@ class _RolesPermissionsScreenState extends ConsumerState<RolesPermissionsScreen>
         itemBuilder: (context, index) {
           final role = _roles[index];
           final isSelected = _selectedRole?.id == role.id;
+          final colors = context.appColors;
 
           return AppCard(
             onTap: () {
               _loadPermissionsForRole(role);
               _tabController.animateTo(1);
             },
-            color: isSelected ? AppColors.infoBackground : AppColors.white,
+            color: isSelected ? colors.infoBackground : colors.surface,
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.admin_panel_settings_outlined,
-                  color: AppColors.primary,
+                  color: colors.primary,
                   size: 28,
                 ),
                 const SizedBox(width: 14),
@@ -256,19 +258,19 @@ class _RolesPermissionsScreenState extends ConsumerState<RolesPermissionsScreen>
                     children: [
                       Text(
                         role.roleName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: colors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         role.roleCode,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+                          color: colors.primary,
                         ),
                       ),
                       if (role.description != null &&
@@ -276,9 +278,9 @@ class _RolesPermissionsScreenState extends ConsumerState<RolesPermissionsScreen>
                         const SizedBox(height: 4),
                         Text(
                           role.description!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                           ),
                         ),
                       ],
@@ -371,9 +373,9 @@ class _RolesPermissionsScreenState extends ConsumerState<RolesPermissionsScreen>
               const SizedBox(height: 6),
               Text(
                 '${_assignedPermissionIds.length} assigned (all hidden filtered items are preserved on save)',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.textSecondary,
+                  color: context.appColors.textSecondary,
                 ),
               ),
             ],
@@ -407,11 +409,11 @@ class _RolesPermissionsScreenState extends ConsumerState<RolesPermissionsScreen>
                           children: [
                             Text(
                               resource.replaceAll('_', ' ').toUpperCase(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.5,
-                                color: AppColors.primary,
+                                color: context.appColors.primary,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -450,9 +452,9 @@ class _RolesPermissionsScreenState extends ConsumerState<RolesPermissionsScreen>
           top: false,
           child: Container(
             padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(
-              color: AppColors.white,
-              border: Border(top: BorderSide(color: AppColors.border)),
+            decoration: BoxDecoration(
+              color: context.appColors.surface,
+              border: Border(top: BorderSide(color: context.appColors.border)),
             ),
             child: AppButton(
               text: 'SAVE PERMISSIONS',

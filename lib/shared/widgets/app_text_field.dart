@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 
 class AppTextField extends StatelessWidget {
   final TextEditingController controller;
@@ -18,6 +19,8 @@ class AppTextField extends StatelessWidget {
   final String? Function(String?)? validator;
   final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onFieldSubmitted;
+  final Iterable<String>? autofillHints;
   final VoidCallback? onTap;
 
   const AppTextField({
@@ -36,11 +39,14 @@ class AppTextField extends StatelessWidget {
     this.validator,
     this.inputFormatters,
     this.onChanged,
+    this.onFieldSubmitted,
+    this.autofillHints,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return TextFormField(
       controller: controller,
       obscureText: obscureText,
@@ -52,10 +58,16 @@ class AppTextField extends StatelessWidget {
       validator: validator,
       inputFormatters: inputFormatters,
       onChanged: onChanged,
+      onFieldSubmitted: onFieldSubmitted,
+      autofillHints: autofillHints,
       onTap: onTap,
       autocorrect: !obscureText,
       enableSuggestions: !obscureText,
-      style: const TextStyle(color: AppColors.textPrimary, fontSize: 16),
+      style: AppTheme.inputTextStyle(
+        context,
+        fontSize: 16,
+        color: colors.textPrimary,
+      ),
       decoration: InputDecoration(
         labelText: labelText,
         hintText: hintText,

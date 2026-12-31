@@ -47,11 +47,14 @@ class _NavigationManagementScreenState
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: 2,
-      vsync: this,
-      initialIndex: widget.initialTabIndex.clamp(0, 1),
-    );
+    _tabController =
+        TabController(
+          length: 2,
+          vsync: this,
+          initialIndex: widget.initialTabIndex.clamp(0, 1),
+        )..addListener(() {
+          if (mounted) setState(() {});
+        });
     _loadInitial();
   }
 
@@ -178,18 +181,6 @@ class _NavigationManagementScreenState
         )
         .toList();
 
-    final bottomCount = entriesToSave.where((e) => e.showInBottomNav).length;
-    if (bottomCount > 5) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'A maximum of 5 items can be pinned to Bottom Navigation.',
-          ),
-        ),
-      );
-      return;
-    }
-
     final confirmed = await AppDialog.confirm(
       context,
       title: 'Save Role Navigation',
@@ -229,7 +220,7 @@ class _NavigationManagementScreenState
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+          .showSnackBar(SnackBar(content: Text(e.detailedMessage)));
     } finally {
       if (mounted) setState(() => _savingMapping = false);
     }
@@ -244,24 +235,27 @@ class _NavigationManagementScreenState
       return AppErrorState(message: _error!, onRetry: _loadInitial);
     }
 
+    final colors = context.appColors;
     return Scaffold(
-      backgroundColor: AppColors.background,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('New Item'),
-      ),
+      backgroundColor: colors.scaffoldBackground,
+      floatingActionButton: _tabController.index == 0
+          ? FloatingActionButton.extended(
+              onPressed: () => _openForm(),
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
+              icon: const Icon(Icons.add),
+              label: const Text('New Item'),
+            )
+          : null,
       body: Column(
         children: [
           Material(
-            color: AppColors.white,
+            color: colors.surface,
             child: TabBar(
               controller: _tabController,
-              labelColor: AppColors.primary,
-              unselectedLabelColor: AppColors.textSecondary,
-              indicatorColor: AppColors.primary,
+              labelColor: colors.primary,
+              unselectedLabelColor: colors.textSecondary,
+              indicatorColor: colors.primary,
               tabs: const [
                 Tab(text: 'Items'),
                 Tab(text: 'Role Mapping'),
@@ -279,6 +273,59 @@ class _NavigationManagementScreenState
     );
   }
 
+  List<({NavigationItemAdmin item, bool isChild, String? parentName})>
+  get _orderedMenuEntries {
+    final byId = {for (final item in _items) item.id: item};
+    final childrenByParent = <String, List<NavigationItemAdmin>>{};
+    final topLevel = <NavigationItemAdmin>[];
+
+    for (final item in _items) {
+      final parentId = item.parentId;
+      if (parentId != null && byId.containsKey(parentId)) {
+        childrenByParent.putIfAbsent(parentId, () => []).add(item);
+      } else {
+        topLevel.add(item);
+      }
+    }
+
+    int compareItems(NavigationItemAdmin a, NavigationItemAdmin b) {
+      final orderCmp = a.sortOrder.compareTo(b.sortOrder);
+      return orderCmp != 0 ? orderCmp : a.name.compareTo(b.name);
+    }
+
+    topLevel.sort(compareItems);
+    for (final children in childrenByParent.values) {
+      children.sort(compareItems);
+    }
+
+    final result =
+        <({NavigationItemAdmin item, bool isChild, String? parentName})>[];
+    final visited = <String>{};
+
+    void appendWithChildren(
+      NavigationItemAdmin node, {
+      required bool isChild,
+      String? parentName,
+    }) {
+      if (!visited.add(node.id)) return;
+      result.add((item: node, isChild: isChild, parentName: parentName));
+      final children = childrenByParent[node.id];
+      if (children != null) {
+        for (final child in children) {
+          appendWithChildren(child, isChild: true, parentName: node.name);
+        }
+      }
+    }
+
+    for (final item in topLevel) {
+      appendWithChildren(item, isChild: false);
+    }
+    for (final item in _items) {
+      appendWithChildren(item, isChild: false);
+    }
+    return result;
+  }
+
   Widget _buildItemsTab() {
     if (_items.isEmpty) {
       return const AppEmptyState(
@@ -288,90 +335,147 @@ class _NavigationManagementScreenState
       );
     }
 
-    final nameById = {for (final item in _items) item.id: item.name};
+    final ordered = _orderedMenuEntries;
+    final submenuCounts = <String, int>{};
+    for (final node in ordered) {
+      final pid = node.item.parentId;
+      if (node.isChild && pid != null) {
+        submenuCounts[pid] = (submenuCounts[pid] ?? 0) + 1;
+      }
+    }
+    final colors = context.appColors;
+    final menuCount = ordered
+        .where((n) => n.item.itemType.toUpperCase() == 'GROUP')
+        .length;
+    final submenuCount = ordered.where((n) => n.isChild).length;
+    final standaloneCount = ordered
+        .where((n) => !n.isChild && n.item.itemType.toUpperCase() != 'GROUP')
+        .length;
 
     return RefreshIndicator(
       onRefresh: _loadInitial,
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
-        itemCount: _items.length,
+        itemCount: ordered.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
-          final item = _items[index];
-          final parentName = item.parentId != null
-              ? nameById[item.parentId]
-              : null;
-
-          return AppCard(
-            onTap: () => _openForm(item),
-            padding: const EdgeInsets.all(14),
-            child: Row(
+          if (index == 0) {
+            return Wrap(
+              spacing: 8,
+              runSpacing: 6,
               children: [
-                Icon(
-                  NavigationIconRegistry.resolve(item.icon),
-                  color: AppColors.primary,
+                AppStatusBadge(
+                  label: '$menuCount Menus (GROUP)',
+                  tone: StatusBadgeTone.info,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.name,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${item.code} • ${item.itemType}${item.route != null ? ' • ${item.route}' : ''}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          item.isActive
-                              ? const AppStatusBadge.active()
-                              : const AppStatusBadge.inactive(),
-                          AppStatusBadge(
-                            label: 'Order ${item.sortOrder}',
-                            tone: StatusBadgeTone.neutral,
-                          ),
-                          if (parentName != null)
-                            AppStatusBadge(
-                              label: 'In: $parentName',
-                              tone: StatusBadgeTone.info,
-                            ),
-                          if (item.permissionCode != null)
-                            AppStatusBadge(
-                              label: item.permissionCode!,
-                              tone: StatusBadgeTone.warning,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
+                AppStatusBadge(
+                  label: '$submenuCount Submenus',
+                  tone: StatusBadgeTone.success,
                 ),
-                IconButton(
-                  tooltip: item.isActive ? 'Deactivate' : 'Activate',
-                  icon: Icon(
-                    item.isActive ? Icons.toggle_on : Icons.toggle_off_outlined,
-                    color: item.isActive
-                        ? AppColors.success
-                        : AppColors.textSecondary,
-                    size: 30,
-                  ),
-                  onPressed: () => _toggleItemStatus(item),
+                AppStatusBadge(
+                  label: '$standaloneCount Standalone',
+                  tone: StatusBadgeTone.neutral,
                 ),
               ],
+            );
+          }
+
+          final node = ordered[index - 1];
+          final item = node.item;
+          final parentName = node.parentName;
+          final isGroup = item.itemType.toUpperCase() == 'GROUP';
+          final childCount = submenuCounts[item.id] ?? 0;
+
+          return Padding(
+            padding: EdgeInsets.only(left: node.isChild ? 20 : 0),
+            child: AppCard(
+              onTap: () => _openForm(item),
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  if (node.isChild) ...[
+                    Icon(
+                      Icons.subdirectory_arrow_right,
+                      size: 18,
+                      color: colors.textSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Icon(
+                    NavigationIconRegistry.resolve(item.icon),
+                    color: colors.primary,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.name,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${item.code} • ${item.itemType}${item.route != null ? ' • ${item.route}' : ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            item.isActive
+                                ? const AppStatusBadge.active()
+                                : const AppStatusBadge.inactive(),
+                            AppStatusBadge(
+                              label: 'Order ${item.sortOrder}',
+                              tone: StatusBadgeTone.neutral,
+                            ),
+                            if (isGroup)
+                              AppStatusBadge(
+                                label: childCount == 1
+                                    ? '1 submenu'
+                                    : '$childCount submenus',
+                                tone: StatusBadgeTone.info,
+                              ),
+                            if (parentName != null)
+                              AppStatusBadge(
+                                label: 'Submenu of $parentName',
+                                tone: StatusBadgeTone.info,
+                              ),
+                            if (item.permissionCode != null)
+                              AppStatusBadge(
+                                label: item.permissionCode!,
+                                tone: StatusBadgeTone.warning,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: item.isActive ? 'Deactivate' : 'Activate',
+                    icon: Icon(
+                      item.isActive
+                          ? Icons.toggle_on
+                          : Icons.toggle_off_outlined,
+                      color: item.isActive
+                          ? colors.success
+                          : colors.textSecondary,
+                      size: 30,
+                    ),
+                    onPressed: () => _toggleItemStatus(item),
+                  ),
+                ],
+              ),
             ),
           );
         },
@@ -381,6 +485,7 @@ class _NavigationManagementScreenState
 
   Widget _buildRoleMappingTab() {
     final role = _selectedRole;
+    final colors = context.appColors;
     if (role == null) {
       return const AppEmptyState(
         icon: Icons.admin_panel_settings_outlined,
@@ -397,6 +502,7 @@ class _NavigationManagementScreenState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DropdownButtonFormField<String>(
+                key: ValueKey(role.id),
                 initialValue: role.id,
                 decoration: const InputDecoration(
                   labelText: 'Configure Navigation For Role',
@@ -443,117 +549,140 @@ class _NavigationManagementScreenState
         Expanded(
           child: _loadingRoleMap
               ? const AppLoadingState(message: 'Loading role mapping...')
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-                  itemCount: _items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final item = _items[index];
-                    final entry =
-                        _roleMappings[item.id] ??
-                        RoleNavigationEntryInput(navigationItemId: item.id);
+              : Builder(
+                  builder: (context) {
+                    final ordered = _orderedMenuEntries;
+                    return ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                      itemCount: ordered.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final node = ordered[index];
+                        final item = node.item;
+                        final isGroup = item.itemType.toUpperCase() == 'GROUP';
+                        final groupOnlyBlocked =
+                            isGroup &&
+                            (_placementTab == 'BOTTOM' ||
+                                _placementTab == 'QUICK');
+                        final entry =
+                            _roleMappings[item.id] ??
+                            RoleNavigationEntryInput(navigationItemId: item.id);
 
-                    final (enabled, order) = switch (_placementTab) {
-                      'BOTTOM' => (entry.showInBottomNav, entry.bottomNavOrder),
-                      'MORE' => (entry.showInMore, entry.moreOrder),
-                      'QUICK' => (
-                        entry.showInQuickActions,
-                        entry.quickActionOrder,
-                      ),
-                      _ => (entry.showInDrawer, entry.drawerOrder),
-                    };
-
-                    return AppCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        children: [
-                          Checkbox(
-                            value: enabled,
-                            activeColor: AppColors.primary,
-                            onChanged: _savingMapping
-                                ? null
-                                : (val) {
-                                    final checked = val == true;
-                                    setState(() {
-                                      _roleMappings[item.id] =
-                                          switch (_placementTab) {
-                                            'BOTTOM' => entry.copyWith(
-                                              showInBottomNav: checked,
-                                            ),
-                                            'MORE' => entry.copyWith(
-                                              showInMore: checked,
-                                            ),
-                                            'QUICK' => entry.copyWith(
-                                              showInQuickActions: checked,
-                                            ),
-                                            _ => entry.copyWith(
-                                              showInDrawer: checked,
-                                            ),
-                                          };
-                                    });
-                                  },
+                        final (enabled, order) = switch (_placementTab) {
+                          'BOTTOM' => (
+                            entry.showInBottomNav,
+                            entry.bottomNavOrder,
                           ),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                Text(
-                                  '${item.itemType} • ${item.route ?? 'group'}',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
+                          'MORE' => (entry.showInMore, entry.moreOrder),
+                          'QUICK' => (
+                            entry.showInQuickActions,
+                            entry.quickActionOrder,
+                          ),
+                          _ => (entry.showInDrawer, entry.drawerOrder),
+                        };
+
+                        final subtitle = groupOnlyBlocked
+                            ? 'Menu folder (assign under Drawer)'
+                            : node.parentName != null
+                            ? 'Submenu of ${node.parentName} • ${item.route ?? ''}'
+                            : isGroup
+                            ? 'Menu folder (expandable in Drawer)'
+                            : '${item.itemType} • ${item.route ?? 'group'}';
+
+                        return Padding(
+                          padding: EdgeInsets.only(left: node.isChild ? 20 : 0),
+                          child: AppCard(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
                             ),
-                          ),
-                          if (enabled)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: Row(
                               children: [
-                                IconButton(
-                                  tooltip: 'Move earlier',
-                                  icon: const Icon(
-                                    Icons.remove_circle_outline,
-                                    size: 20,
+                                if (node.isChild) ...[
+                                  Icon(
+                                    Icons.subdirectory_arrow_right,
+                                    size: 18,
+                                    color: colors.textSecondary,
                                   ),
-                                  onPressed: order <= 0
+                                  const SizedBox(width: 2),
+                                ],
+                                Checkbox(
+                                  value: groupOnlyBlocked ? false : enabled,
+                                  activeColor: colors.primary,
+                                  onChanged:
+                                      (_savingMapping || groupOnlyBlocked)
                                       ? null
-                                      : () => _updateOrder(
-                                          item.id,
-                                          entry,
-                                          order - 1,
+                                      : (val) => _togglePlacement(
+                                          item: item,
+                                          entry: entry,
+                                          checked: val == true,
                                         ),
                                 ),
-                                Text(
-                                  '$order',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.name,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      Text(
+                                        subtitle,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: colors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                IconButton(
-                                  tooltip: 'Move later',
-                                  icon: const Icon(
-                                    Icons.add_circle_outline,
-                                    size: 20,
+                                if (enabled && !groupOnlyBlocked)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        tooltip: 'Move earlier',
+                                        icon: const Icon(
+                                          Icons.remove_circle_outline,
+                                          size: 20,
+                                        ),
+                                        onPressed: order <= 0
+                                            ? null
+                                            : () => _updateOrder(
+                                                item.id,
+                                                entry,
+                                                order - 1,
+                                              ),
+                                      ),
+                                      Text(
+                                        '$order',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Move later',
+                                        icon: const Icon(
+                                          Icons.add_circle_outline,
+                                          size: 20,
+                                        ),
+                                        onPressed: () => _updateOrder(
+                                          item.id,
+                                          entry,
+                                          order + 1,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  onPressed: () =>
-                                      _updateOrder(item.id, entry, order + 1),
-                                ),
                               ],
                             ),
-                        ],
-                      ),
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
@@ -561,10 +690,10 @@ class _NavigationManagementScreenState
         SafeArea(
           top: false,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(16, 12, 92, 14),
-            decoration: const BoxDecoration(
-              color: AppColors.white,
-              border: Border(top: BorderSide(color: AppColors.border)),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              border: Border(top: BorderSide(color: colors.border)),
             ),
             child: AppButton(
               text: 'SAVE MAPPING',
@@ -577,6 +706,40 @@ class _NavigationManagementScreenState
         ),
       ],
     );
+  }
+
+  void _togglePlacement({
+    required NavigationItemAdmin item,
+    required RoleNavigationEntryInput entry,
+    required bool checked,
+  }) {
+    setState(() {
+      _roleMappings[item.id] = switch (_placementTab) {
+        'BOTTOM' => entry.copyWith(showInBottomNav: checked),
+        'MORE' => entry.copyWith(showInMore: checked),
+        'QUICK' => entry.copyWith(showInQuickActions: checked),
+        _ => entry.copyWith(showInDrawer: checked),
+      };
+
+      if (_placementTab == 'DRAWER') {
+        if (checked && item.parentId != null) {
+          // Ensure the parent menu group is enabled whenever a submenu is checked.
+          final parentId = item.parentId!;
+          final parentEntry =
+              _roleMappings[parentId] ??
+              RoleNavigationEntryInput(navigationItemId: parentId);
+          _roleMappings[parentId] = parentEntry.copyWith(showInDrawer: true);
+        } else if (!checked && item.itemType.toUpperCase() == 'GROUP') {
+          // Unchecking a menu group also unchecks its submenus in Drawer.
+          for (final child in _items.where((c) => c.parentId == item.id)) {
+            final childEntry =
+                _roleMappings[child.id] ??
+                RoleNavigationEntryInput(navigationItemId: child.id);
+            _roleMappings[child.id] = childEntry.copyWith(showInDrawer: false);
+          }
+        }
+      }
+    });
   }
 
   void _updateOrder(

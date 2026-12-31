@@ -91,10 +91,11 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
     final auth = ref.watch(authProvider);
     final nav = ref.watch(accessibleNavigationProvider);
     final user = auth.user;
+    final colors = context.appColors;
 
     return RefreshIndicator(
       onRefresh: _refresh,
-      color: AppColors.primary,
+      color: colors.primary,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -104,21 +105,21 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
             subtitle: 'Manage users, roles, permissions, navigation, and academic operations.',
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Center Overview',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 10),
-          _buildStatGrid(),
+          _buildStatGrid(colors),
           if (_counts.errorMessage != null) ...[
             const SizedBox(height: 8),
             Text(
               _counts.errorMessage!,
-              style: const TextStyle(fontSize: 12, color: AppColors.error),
+              style: TextStyle(fontSize: 12, color: colors.error),
             ),
           ],
           const SizedBox(height: 22),
@@ -127,16 +128,17 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Administration',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 10),
                 _buildAdminTile(
+                  colors: colors,
                   icon: Icons.people_outline,
                   title: 'User Management',
                   subtitle: 'Create, edit, activate, or remove users',
@@ -144,6 +146,7 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
                 ),
                 const SizedBox(height: 10),
                 _buildAdminTile(
+                  colors: colors,
                   icon: Icons.admin_panel_settings_outlined,
                   title: 'Roles & Permissions',
                   subtitle: 'Configure effective role permission sets',
@@ -151,23 +154,32 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
                 ),
                 const SizedBox(height: 10),
                 _buildAdminTile(
+                  colors: colors,
                   icon: Icons.menu_open_outlined,
                   title: 'Navigation Management',
                   subtitle:
                       'Manage menus, drawers, bottom tabs & quick actions',
                   onTap: () => widget.onSelectRoute('/admin/navigation'),
                 ),
+                const SizedBox(height: 10),
+                _buildAdminTile(
+                  colors: colors,
+                  icon: Icons.settings_outlined,
+                  title: 'Settings',
+                  subtitle: 'Appearance mode, corporate colors & typography',
+                  onTap: () => widget.onSelectRoute('/admin/settings'),
+                ),
               ],
             ),
           ),
           if (nav.quickActions.isNotEmpty) ...[
             const SizedBox(height: 22),
-            const Text(
+            Text(
               'Quick Actions',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: colors.textPrimary,
               ),
             ),
             const SizedBox(height: 10),
@@ -181,7 +193,7 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
     );
   }
 
-  Widget _buildStatGrid() {
+  Widget _buildStatGrid(AppThemeColors colors) {
     final studentValue = _loadingCounts
         ? '...'
         : (_counts.totalStudents?.toString() ?? '—');
@@ -216,7 +228,7 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
                   ? 'Live from user directory'
                   : 'Tutor permission required',
               icon: Icons.person_outline,
-              accentColor: AppColors.success,
+              accentColor: colors.success,
               onTap: () => widget.onSelectRoute('/users'),
             ),
             DashboardStatCard(
@@ -224,7 +236,7 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
               value: '—',
               subtitle: 'API not configured',
               icon: Icons.auto_stories_outlined,
-              accentColor: AppColors.warning,
+              accentColor: colors.warning,
               onTap: () => widget.onSelectRoute('/courses'),
             ),
             DashboardStatCard(
@@ -241,6 +253,7 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
   }
 
   Widget _buildAdminTile({
+    required AppThemeColors colors,
     required IconData icon,
     required String title,
     required String subtitle,
@@ -254,10 +267,10 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.infoBackground,
+              color: colors.infoBackground,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, color: AppColors.primary),
+            child: Icon(icon, color: colors.primary),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -266,24 +279,21 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 12.5, color: colors.textSecondary),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+          Icon(Icons.chevron_right, color: colors.textSecondary),
         ],
       ),
     );

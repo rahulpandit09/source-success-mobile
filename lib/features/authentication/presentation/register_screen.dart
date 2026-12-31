@@ -214,6 +214,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           );
 
       if (!mounted) return;
+      TextInput.finishAutofillContext(shouldSave: true);
       final studentId = created.studentId;
       final message = studentId != null && studentId.isNotEmpty
           ? 'Your student account has been created.\n\n'
@@ -269,14 +270,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Scaffold(
       body: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColors.gradientStart, AppColors.white],
+            colors: [colors.gradientStart, colors.surface],
           ),
         ),
         child: SafeArea(
@@ -290,26 +292,26 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   children: [
                     const AppLogo(size: 120),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       'Create account',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                        color: colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Join ${AppConstants.coachingName} today',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
-                        color: AppColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 22),
-                    _buildRegistrationCard(),
+                    _buildRegistrationCard(colors),
                   ],
                 ),
               ),
@@ -320,119 +322,125 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
   }
 
-  Widget _buildRegistrationCard() {
+  Widget _buildRegistrationCard(AppThemeColors colors) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: colors.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
+            color: colors.cardShadow,
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          children: [
-            if (_apiError != null) ...[
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.error.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(14),
+      child: AutofillGroup(
+        onDisposeAction: AutofillContextAction.cancel,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              if (_apiError != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colors.errorBackground,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    _apiError!,
+                    style: TextStyle(
+                      color: colors.error,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
+                const SizedBox(height: 12),
+              ],
+              _buildNameField(colors),
+              const SizedBox(height: 12),
+              _buildMobileField(colors),
+              const SizedBox(height: 12),
+              _buildEmailField(colors),
+              const SizedBox(height: 12),
+              _buildStateDropdown(),
+              const SizedBox(height: 12),
+              _buildDistrictDropdown(),
+              const SizedBox(height: 12),
+              _buildPasswordField(colors),
+              const SizedBox(height: 12),
+              _buildConfirmPasswordField(colors),
+              const SizedBox(height: 16),
+              AppButton(
+                text: 'REGISTER',
+                isLoading: _isSubmitting,
+                onPressed: _isSubmitting ? null : _handleRegister,
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: _isSubmitting ? null : _handleLogin,
                 child: Text(
-                  _apiError!,
-                  style: const TextStyle(
-                    color: AppColors.error,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                  'Already have an account? Log in',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: colors.primary,
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
             ],
-            _buildNameField(),
-            const SizedBox(height: 12),
-            _buildMobileField(),
-            const SizedBox(height: 12),
-            _buildEmailField(),
-            const SizedBox(height: 12),
-            _buildStateDropdown(),
-            const SizedBox(height: 12),
-            _buildDistrictDropdown(),
-            const SizedBox(height: 12),
-            _buildPasswordField(),
-            const SizedBox(height: 12),
-            _buildConfirmPasswordField(),
-            const SizedBox(height: 16),
-            AppButton(
-              text: 'REGISTER',
-              isLoading: _isSubmitting,
-              onPressed: _isSubmitting ? null : _handleRegister,
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: _isSubmitting ? null : _handleLogin,
-              child: const Text(
-                'Already have an account? Log in',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildNameField() {
+  Widget _buildNameField(AppThemeColors colors) {
     return AppTextField(
       controller: _nameController,
       hintText: 'Full name',
       keyboardType: TextInputType.name,
+      autofillHints: const [AutofillHints.name],
       enabled: !_isSubmitting,
       validator: _validateName,
-      prefixIcon: const Icon(Icons.person, color: AppColors.primary),
+      prefixIcon: Icon(Icons.person, color: colors.primary),
     );
   }
 
-  Widget _buildMobileField() {
+  Widget _buildMobileField(AppThemeColors colors) {
     return AppTextField(
       controller: _mobileController,
       hintText: 'Mobile number',
       keyboardType: TextInputType.phone,
+      autofillHints: const [AutofillHints.telephoneNumber],
       enabled: !_isSubmitting,
       validator: _validateMobile,
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,
         LengthLimitingTextInputFormatter(AppConstants.mobileNumberLength),
       ],
-      prefixIcon: const Padding(
-        padding: EdgeInsets.only(left: 14, right: 10),
+      prefixIcon: Padding(
+        padding: const EdgeInsets.only(left: 14, right: 10),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.phone, color: AppColors.primary, size: 21),
-            SizedBox(width: 10),
-            Text('🇮🇳', style: TextStyle(fontSize: 17)),
-            SizedBox(width: 8),
+            Icon(Icons.phone, color: colors.primary, size: 21),
+            const SizedBox(width: 10),
+            const Text('🇮🇳', style: TextStyle(fontSize: 17)),
+            const SizedBox(width: 8),
             Text(
               AppConstants.countryCode,
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: colors.textPrimary,
               ),
             ),
           ],
@@ -441,14 +449,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
   }
 
-  Widget _buildEmailField() {
+  Widget _buildEmailField(AppThemeColors colors) {
     return AppTextField(
       controller: _emailController,
       hintText: 'Email (optional)',
       keyboardType: TextInputType.emailAddress,
+      autofillHints: const [AutofillHints.email],
       enabled: !_isSubmitting,
       validator: _validateEmail,
-      prefixIcon: const Icon(Icons.email, color: AppColors.primary),
+      prefixIcon: Icon(Icons.email, color: colors.primary),
     );
   }
 
@@ -522,6 +531,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Widget _buildLocationRetryRow(String message, VoidCallback onRetry) {
+    final colors = context.appColors;
     return Padding(
       padding: const EdgeInsets.only(top: 6, left: 4),
       child: Row(
@@ -529,7 +539,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(fontSize: 12, color: AppColors.error),
+              style: TextStyle(fontSize: 12, color: colors.error),
             ),
           ),
           TextButton(
@@ -549,14 +559,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
   }
 
-  Widget _buildPasswordField() {
+  Widget _buildPasswordField(AppThemeColors colors) {
     return AppTextField(
       controller: _passwordController,
       hintText: 'Password',
       obscureText: _obscurePassword,
+      autofillHints: const [AutofillHints.newPassword],
       enabled: !_isSubmitting,
       validator: _validatePassword,
-      prefixIcon: const Icon(Icons.lock_outline, color: AppColors.primary),
+      prefixIcon: Icon(Icons.lock_outline, color: colors.primary),
       suffixIcon: IconButton(
         tooltip: _obscurePassword ? 'Show password' : 'Hide password',
         onPressed: () {
@@ -566,13 +577,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         },
         icon: Icon(
           _obscurePassword ? Icons.visibility : Icons.visibility_off,
-          color: AppColors.primary,
+          color: colors.primary,
         ),
       ),
     );
   }
 
-  Widget _buildConfirmPasswordField() {
+  Widget _buildConfirmPasswordField(AppThemeColors colors) {
     return AppTextField(
       controller: _confirmPasswordController,
       hintText: 'Confirm password',
@@ -580,7 +591,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       enabled: !_isSubmitting,
       validator: _validateConfirmPassword,
       textInputAction: TextInputAction.done,
-      prefixIcon: const Icon(Icons.lock_outline, color: AppColors.primary),
+      prefixIcon: Icon(Icons.lock_outline, color: colors.primary),
       suffixIcon: IconButton(
         tooltip: _obscureConfirmPassword
             ? 'Show confirm password'
@@ -592,7 +603,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         },
         icon: Icon(
           _obscureConfirmPassword ? Icons.visibility : Icons.visibility_off,
-          color: AppColors.primary,
+          color: colors.primary,
         ),
       ),
     );

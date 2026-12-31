@@ -16,25 +16,26 @@ class AppDialog {
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
+        final colors = dialogContext.appColors;
         return AlertDialog(
-          backgroundColor: AppColors.white,
+          backgroundColor: colors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
             ),
           ),
           content: Text(
             message,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.4,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
           actions: [
@@ -42,8 +43,8 @@ class AppDialog {
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(
                 cancelText,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
+                style: TextStyle(
+                  color: colors.textSecondary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -51,10 +52,10 @@ class AppDialog {
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: isDestructive
-                    ? AppColors.error
-                    : AppColors.primary,
-                foregroundColor: AppColors.white,
+                backgroundColor: isDestructive ? colors.error : colors.primary,
+                foregroundColor: isDestructive
+                    ? Theme.of(dialogContext).colorScheme.onError
+                    : colors.onPrimary,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -81,33 +82,34 @@ class AppDialog {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
+        final colors = dialogContext.appColors;
         return AlertDialog(
-          backgroundColor: AppColors.white,
+          backgroundColor: colors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
             ),
           ),
           content: SelectableText(
             message,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.4,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
           actions: [
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.white,
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),

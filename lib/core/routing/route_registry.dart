@@ -7,6 +7,7 @@ import '../../features/dashboard/presentation/tutor_dashboard.dart';
 import '../../features/navigation_management/presentation/navigation_management_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/role_management/presentation/roles_permissions_screen.dart';
+import '../../features/settings/presentation/appearance_settings_screen.dart';
 import '../../features/user_management/presentation/users_list_screen.dart';
 import '../permissions/permission_checker.dart';
 
@@ -156,6 +157,20 @@ class RouteRegistry {
       allowedRoles: const ['TUTOR'],
       builder: (_, _, _) =>
           const NavigationManagementScreen(initialTabIndex: 0),
+    ),
+    '/settings': AppRouteDefinition(
+      path: '/settings',
+      title: 'Settings',
+      icon: Icons.settings_outlined,
+      allowedRoles: const ['TUTOR'],
+      builder: (_, _, _) => const AppearanceSettingsScreen(),
+    ),
+    '/admin/settings': AppRouteDefinition(
+      path: '/admin/settings',
+      title: 'Settings',
+      icon: Icons.settings_outlined,
+      allowedRoles: const ['TUTOR'],
+      builder: (_, _, _) => const AppearanceSettingsScreen(),
     ),
 
     // Academic module foundations (pending backend APIs).

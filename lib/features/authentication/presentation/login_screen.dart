@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,12 +67,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      await ref
+      final response = await ref
           .read(authProvider.notifier)
           .login(
             identifier: _identifierController.text.trim(),
             password: _passwordController.text,
           );
+      if (response != null) {
+        TextInput.finishAutofillContext(shouldSave: true);
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _inlineError = e.detailedMessage);
@@ -112,15 +116,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _inlineError == null &&
         authMessage != null &&
         authMessage.trim().isNotEmpty;
+    final colors = context.appColors;
 
     return Scaffold(
       body: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColors.gradientStart, AppColors.white],
+            colors: [colors.gradientStart, colors.surface],
           ),
         ),
         child: SafeArea(
@@ -134,26 +139,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   children: [
                     const AppLogo(size: 120),
                     const SizedBox(height: 24),
-                    const Text(
+                    Text(
                       'Welcome back',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                        color: colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Sign in to continue',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 17,
-                        color: AppColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 32),
-                    _buildLoginCard(showBanner ? authMessage : null),
+                    _buildLoginCard(colors, showBanner ? authMessage : null),
                   ],
                 ),
               ),
@@ -164,129 +169,130 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Widget _buildLoginCard(String? statusMessage) {
+  Widget _buildLoginCard(AppThemeColors colors, String? statusMessage) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: colors.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
+            color: colors.cardShadow,
             blurRadius: 22,
             offset: const Offset(0, 10),
           ),
         ],
       ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_inlineError != null) ...[
-              _buildMessageBanner(
-                _inlineError!,
-                backgroundColor: AppColors.error.withValues(alpha: 0.08),
-                foregroundColor: AppColors.error,
-                icon: Icons.error_outline,
+      child: AutofillGroup(
+        onDisposeAction: AutofillContextAction.cancel,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_inlineError != null) ...[
+                _buildMessageBanner(
+                  _inlineError!,
+                  backgroundColor: colors.errorBackground,
+                  foregroundColor: colors.error,
+                  icon: Icons.error_outline,
+                ),
+                const SizedBox(height: 16),
+              ] else if (statusMessage != null) ...[
+                _buildMessageBanner(
+                  statusMessage,
+                  backgroundColor: colors.infoBackground,
+                  foregroundColor: colors.primary,
+                  icon: Icons.info_outline,
+                ),
+                const SizedBox(height: 16),
+              ],
+              AppTextField(
+                controller: _identifierController,
+                hintText: 'Username, email, mobile or Student ID',
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [
+                  AutofillHints.username,
+                  AutofillHints.email,
+                ],
+                validator: _validateIdentifier,
+                enabled: !_isSubmitting,
+                prefixIcon: Icon(Icons.person_outline, color: colors.primary),
               ),
-              const SizedBox(height: 16),
-            ] else if (statusMessage != null) ...[
-              _buildMessageBanner(
-                statusMessage,
-                backgroundColor: AppColors.infoBackground,
-                foregroundColor: AppColors.primary,
-                icon: Icons.info_outline,
-              ),
-              const SizedBox(height: 16),
-            ],
-            AppTextField(
-              controller: _identifierController,
-              hintText: 'Username, email, mobile or Student ID',
-              keyboardType: TextInputType.emailAddress,
-              validator: _validateIdentifier,
-              enabled: !_isSubmitting,
-              prefixIcon: const Icon(
-                Icons.person_outline,
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Use your mobile number, email, username, or Student ID.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
-            ),
-            const SizedBox(height: 16),
-            AppTextField(
-              controller: _passwordController,
-              hintText: 'Password',
-              obscureText: _obscurePassword,
-              validator: _validatePassword,
-              enabled: !_isSubmitting,
-              textInputAction: TextInputAction.done,
-              prefixIcon: const Icon(
-                Icons.lock_outline,
-                color: AppColors.primary,
-              ),
-              suffixIcon: IconButton(
-                tooltip: _obscurePassword ? 'Show password' : 'Hide password',
-                onPressed: () {
-                  setState(() {
-                    _obscurePassword = !_obscurePassword;
-                  });
-                },
-                icon: Icon(
-                  _obscurePassword ? Icons.visibility : Icons.visibility_off,
-                  color: AppColors.primary,
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Use your mobile number, email, username, or Student ID.',
+                  style: TextStyle(fontSize: 12, color: colors.textSecondary),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Flexible(
-                  child: TextButton(
-                    onPressed: _isSubmitting ? null : _handleForgotPassword,
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      foregroundColor: AppColors.primary,
-                    ),
-                    child: const Text(
-                      'Forgot password?',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+              const SizedBox(height: 16),
+              AppTextField(
+                controller: _passwordController,
+                hintText: 'Password',
+                obscureText: _obscurePassword,
+                autofillHints: const [AutofillHints.password],
+                validator: _validatePassword,
+                enabled: !_isSubmitting,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _handleLogin(),
+                prefixIcon: Icon(Icons.lock_outline, color: colors.primary),
+                suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                  onPressed: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
+                  icon: Icon(
+                    _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                    color: colors.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Flexible(
+                    child: TextButton(
+                      onPressed: _isSubmitting ? null : _handleForgotPassword,
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        foregroundColor: colors.primary,
+                      ),
+                      child: const Text(
+                        'Forgot password?',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const Spacer(),
-                const Text(
-                  'Secure login',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
+                  const Spacer(),
+                  Text(
+                    'Secure login',
+                    style: TextStyle(fontSize: 12, color: colors.textSecondary),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            AppButton(
-              text: 'LOG IN',
-              isLoading: _isSubmitting,
-              onPressed: _isSubmitting ? null : _handleLogin,
-            ),
-            const SizedBox(height: 12),
-            AppButton(
-              text: 'CREATE ACCOUNT',
-              isOutlined: true,
-              onPressed: _isSubmitting ? null : _handleCreateAccount,
-            ),
-          ],
+                ],
+              ),
+              const SizedBox(height: 16),
+              AppButton(
+                text: 'LOG IN',
+                isLoading: _isSubmitting,
+                onPressed: _isSubmitting ? null : _handleLogin,
+              ),
+              const SizedBox(height: 12),
+              AppButton(
+                text: 'CREATE ACCOUNT',
+                isOutlined: true,
+                onPressed: _isSubmitting ? null : _handleCreateAccount,
+              ),
+            ],
+          ),
         ),
       ),
     );

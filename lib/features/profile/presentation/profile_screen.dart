@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,10 +15,15 @@ import '../../../shared/widgets/app_status_badge.dart';
 import '../../authentication/data/models/auth_models.dart';
 import '../../authentication/presentation/change_password_screen.dart';
 import '../../authentication/providers/auth_provider.dart';
+import '../data/profile_image_picker.dart';
 import '../data/profile_service.dart';
 
 final profileServiceProvider = Provider<ProfileService>((ref) {
   return ProfileService(ref.watch(apiClientProvider));
+});
+
+final profileImagePickerProvider = Provider<ProfileImagePicker>((ref) {
+  return DeviceProfileImagePicker();
 });
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -30,8 +37,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   List<SessionInfo> _sessions = const [];
   bool _loadingSessions = false;
   String? _sessionError;
+  bool _uploadingImage = false;
   bool _removingImage = false;
   bool _refreshing = false;
+
+  bool get _isMutatingImage => _uploadingImage || _removingImage;
+
+  bool get _supportsCamera {
+    if (kIsWeb) return false;
+    final platform = Theme.of(context).platform;
+    return platform == TargetPlatform.android || platform == TargetPlatform.iOS;
+  }
 
   @override
   void initState() {
@@ -80,7 +96,205 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
+  void _showSnackBar(String message) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _evictCachedImage(String? rawUrl) {
+    final resolved = ref.read(appConfigProvider).resolveMediaUrl(rawUrl);
+    if (resolved != null && resolved.isNotEmpty) {
+      PaintingBinding.instance.imageCache.evict(NetworkImage(resolved));
+    }
+  }
+
+  Future<void> _showPhotoOptions() async {
+    if (_isMutatingImage) return;
+    final user = ref.read(authProvider).user;
+    final hasPhoto =
+        user?.profileImageUrl != null && user!.profileImageUrl!.isNotEmpty;
+    final supportsCamera = _supportsCamera;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.appColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        final colors = sheetContext.appColors;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  hasPhoto ? 'Update Profile Photo' : 'Upload Profile Photo',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'JPEG, PNG, or WEBP image up to 5 MB',
+                  style: TextStyle(fontSize: 12.5, color: colors.textSecondary),
+                ),
+                const SizedBox(height: 12),
+                if (supportsCamera)
+                  ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    leading: Icon(
+                      Icons.photo_camera_outlined,
+                      color: colors.primary,
+                    ),
+                    title: const Text(
+                      'Take photo',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _pickAndUploadImage(fromCamera: true);
+                    },
+                  ),
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  leading: Icon(
+                    Icons.photo_library_outlined,
+                    color: colors.primary,
+                  ),
+                  title: Text(
+                    supportsCamera
+                        ? 'Choose from gallery'
+                        : 'Choose image file',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _pickAndUploadImage(fromCamera: false);
+                  },
+                ),
+                if (hasPhoto)
+                  ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    leading: Icon(Icons.delete_outline, color: colors.error),
+                    title: Text(
+                      'Remove photo',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: colors.error,
+                      ),
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _removeProfileImage();
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _pickAndUploadImage({required bool fromCamera}) async {
+    if (_isMutatingImage) return;
+
+    PickedProfileImage? picked;
+    try {
+      final picker = ref.read(profileImagePickerProvider);
+      picked = fromCamera
+          ? await picker.pickFromCamera()
+          : await picker.pickFromGallery();
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      _showSnackBar(
+        e.message?.isNotEmpty == true
+            ? e.message!
+            : 'Unable to access the selected image.',
+      );
+      return;
+    } catch (_) {
+      if (!mounted) return;
+      _showSnackBar('Unable to pick an image on this device.');
+      return;
+    }
+
+    if (picked == null || !mounted) return;
+
+    final PreparedProfileImage prepared;
+    try {
+      prepared = ProfileImageHelper.prepareForUpload(
+        bytes: picked.bytes,
+        filename: picked.filename,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _showSnackBar(e.message);
+      return;
+    }
+
+    final previousUrl = ref.read(authProvider).user?.profileImageUrl;
+    setState(() => _uploadingImage = true);
+    try {
+      final response = await ref
+          .read(profileServiceProvider)
+          .uploadProfileImage(
+            bytes: prepared.bytes,
+            filename: prepared.filename,
+            contentType: prepared.contentType,
+          );
+      if (!mounted) return;
+
+      _evictCachedImage(previousUrl);
+      final updatedProfile = response.data;
+      if (updatedProfile != null) {
+        _evictCachedImage(updatedProfile.profileImageUrl);
+        ref
+            .read(authProvider.notifier)
+            .updateProfileImageUrl(updatedProfile.profileImageUrl);
+      } else {
+        await ref.read(authProvider.notifier).refreshCurrentUser();
+      }
+      if (!mounted) return;
+
+      _showSnackBar(
+        response.message.isNotEmpty
+            ? response.message
+            : 'Profile image updated.',
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _showSnackBar(e.detailedMessage);
+    } finally {
+      if (mounted) setState(() => _uploadingImage = false);
+    }
+  }
+
   Future<void> _removeProfileImage() async {
+    if (_isMutatingImage) return;
     final confirmed = await AppDialog.confirm(
       context,
       title: 'Remove Profile Image',
@@ -90,28 +304,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
     if (!confirmed || !mounted) return;
 
+    final previousUrl = ref.read(authProvider).user?.profileImageUrl;
     setState(() => _removingImage = true);
     try {
       final response = await ref
           .read(profileServiceProvider)
           .deleteProfileImage();
       if (!mounted) return;
+      _evictCachedImage(previousUrl);
       ref
           .read(authProvider.notifier)
           .updateProfileImageUrl(response.data?.profileImageUrl);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            response.message.isNotEmpty
-                ? response.message
-                : 'Profile image removed.',
-          ),
-        ),
+      _showSnackBar(
+        response.message.isNotEmpty
+            ? response.message
+            : 'Profile image removed.',
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      _showSnackBar(e.message);
     } finally {
       if (mounted) setState(() => _removingImage = false);
     }
@@ -177,14 +388,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final auth = ref.watch(authProvider);
     final config = ref.watch(appConfigProvider);
     final user = auth.user;
+    final colors = context.appColors;
 
     if (user == null) {
       return const Center(child: Text('No authenticated user found.'));
     }
 
+    final hasPhoto =
+        user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty;
+
     return RefreshIndicator(
       onRefresh: _refreshProfile,
-      color: AppColors.primary,
+      color: colors.primary,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -192,20 +407,77 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
-                AppAvatar(
-                  name: user.fullName,
-                  imageUrl: user.profileImageUrl,
-                  config: config,
-                  radius: 42,
+                Semantics(
+                  button: true,
+                  label: hasPhoto
+                      ? 'Change profile photo'
+                      : 'Upload profile photo',
+                  child: InkWell(
+                    onTap: _isMutatingImage ? null : _showPhotoOptions,
+                    customBorder: const CircleBorder(),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        AppAvatar(
+                          key: ValueKey(
+                            '${user.profileImageUrl}_${auth.profileImageRevision}',
+                          ),
+                          name: user.fullName,
+                          imageUrl: user.profileImageUrl,
+                          config: config,
+                          radius: 42,
+                        ),
+                        if (_isMutatingImage)
+                          Container(
+                            width: 84,
+                            height: 84,
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.42),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Center(
+                              child: SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: colors.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: colors.surface,
+                                width: 2,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.photo_camera_outlined,
+                              size: 15,
+                              color: colors.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   user.fullName,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -217,22 +489,50 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       .map((role) => AppStatusBadge(label: role))
                       .toList(),
                 ),
-                if (user.profileImageUrl != null &&
-                    user.profileImageUrl!.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  TextButton.icon(
-                    onPressed: _removingImage ? null : _removeProfileImage,
-                    icon: const Icon(
-                      Icons.delete_outline,
-                      size: 18,
-                      color: AppColors.error,
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _isMutatingImage ? null : _showPhotoOptions,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colors.primary,
+                        side: BorderSide(color: colors.primary),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                      label: Text(
+                        _uploadingImage
+                            ? 'Uploading...'
+                            : (hasPhoto ? 'Change photo' : 'Upload photo'),
+                      ),
                     ),
-                    label: Text(
-                      _removingImage ? 'Removing...' : 'Remove photo',
-                      style: const TextStyle(color: AppColors.error),
-                    ),
-                  ),
-                ],
+                    if (hasPhoto)
+                      TextButton.icon(
+                        onPressed: _isMutatingImage
+                            ? null
+                            : _removeProfileImage,
+                        icon: Icon(
+                          Icons.delete_outline,
+                          size: 18,
+                          color: colors.error,
+                        ),
+                        label: Text(
+                          _removingImage ? 'Removing...' : 'Remove photo',
+                          style: TextStyle(color: colors.error),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'JPEG, PNG, or WEBP • Max 5 MB',
+                  style: TextStyle(fontSize: 11.5, color: colors.textSecondary),
+                ),
                 if (_refreshing) ...[
                   const SizedBox(height: 8),
                   const LinearProgressIndicator(minHeight: 2),
@@ -245,12 +545,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Account Details',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -266,12 +566,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     Icons.badge_outlined,
                   ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Profile details are managed by your coaching administrator.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 12, color: colors.textSecondary),
                 ),
               ],
             ),
@@ -281,12 +578,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Security',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -308,10 +605,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   Center(
                     child: TextButton(
                       onPressed: _logoutAll,
-                      child: const Text(
+                      child: Text(
                         'Sign out from all devices',
                         style: TextStyle(
-                          color: AppColors.error,
+                          color: colors.error,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -328,20 +625,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Active Sessions',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: colors.textPrimary,
                         ),
                       ),
                     ),
                     IconButton(
                       tooltip: 'Refresh sessions',
                       onPressed: _loadingSessions ? null : _loadSessions,
-                      icon: const Icon(Icons.refresh, color: AppColors.primary),
+                      icon: Icon(Icons.refresh, color: colors.primary),
                     ),
                   ],
                 ),
@@ -351,14 +648,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     child: Center(child: CircularProgressIndicator()),
                   )
                 else if (_sessionError != null)
-                  Text(
-                    _sessionError!,
-                    style: const TextStyle(color: AppColors.error),
-                  )
+                  Text(_sessionError!, style: TextStyle(color: colors.error))
                 else if (_sessions.isEmpty)
-                  const Text(
+                  Text(
                     'No active sessions returned.',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: colors.textSecondary),
                   )
                 else
                   ..._sessions.map((session) {
@@ -369,8 +663,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ? Icons.phone_android
                             : Icons.devices_outlined,
                         color: session.isCurrent
-                            ? AppColors.primary
-                            : AppColors.textSecondary,
+                            ? colors.primary
+                            : colors.textSecondary,
                       ),
                       title: Row(
                         children: [
@@ -390,18 +684,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                       subtitle: Text(
                         '${session.platform}${session.ipAddress != null ? ' • ${session.ipAddress}' : ''}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: colors.textSecondary,
                         ),
                       ),
                       trailing: IconButton(
                         tooltip: 'Revoke session',
-                        icon: const Icon(
-                          Icons.logout,
-                          size: 20,
-                          color: AppColors.error,
-                        ),
+                        icon: Icon(Icons.logout, size: 20, color: colors.error),
                         onPressed: () => _revokeSession(session),
                       ),
                     );
@@ -415,12 +705,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Widget _detailRow(String label, String value, IconData icon) {
+    final colors = context.appColors;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: AppColors.primary),
+          Icon(icon, size: 18, color: colors.primary),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -428,18 +719,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 12, color: colors.textSecondary),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: colors.textPrimary,
                   ),
                 ),
               ],

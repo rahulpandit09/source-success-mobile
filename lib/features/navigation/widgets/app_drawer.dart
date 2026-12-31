@@ -28,28 +28,31 @@ class AppDrawer extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     final config = ref.watch(appConfigProvider);
     final user = auth.user;
+    final colors = context.appColors;
 
     return Drawer(
-      backgroundColor: AppColors.white,
+      backgroundColor: colors.surface,
       child: SafeArea(
         child: Column(
           children: [
             _buildHeader(
+              context,
               user?.fullName ?? 'User',
               user?.profileImageUrl,
+              auth.profileImageRevision,
               auth.roles,
               config,
             ),
-            const Divider(height: 1, color: AppColors.border),
+            Divider(height: 1, color: colors.border),
             Expanded(
               child: items.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Padding(
-                        padding: EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(24),
                         child: Text(
                           'No menu items assigned.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.textSecondary),
+                          style: TextStyle(color: colors.textSecondary),
                         ),
                       ),
                     )
@@ -63,19 +66,19 @@ class AppDrawer extends ConsumerWidget {
                           .toList(),
                     ),
             ),
-            const Divider(height: 1, color: AppColors.border),
+            Divider(height: 1, color: colors.border),
             Padding(
               padding: const EdgeInsets.all(12),
               child: ListTile(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                leading: const Icon(Icons.logout, color: AppColors.error),
-                title: const Text(
+                leading: Icon(Icons.logout, color: colors.error),
+                title: Text(
                   'Logout',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.error,
+                    color: colors.error,
                   ),
                 ),
                 onTap: () => _confirmLogout(context, ref),
@@ -88,19 +91,22 @@ class AppDrawer extends ConsumerWidget {
   }
 
   Widget _buildHeader(
+    BuildContext context,
     String fullName,
     String? profileImageUrl,
+    int profileImageRevision,
     List<String> roles,
     dynamic config,
   ) {
+    final colors = context.appColors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.gradientStart, AppColors.white],
+          colors: [colors.gradientStart, colors.surface],
         ),
       ),
       child: Column(
@@ -110,7 +116,7 @@ class AppDrawer extends ConsumerWidget {
             children: [
               const AppLogo(size: 40),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -119,7 +125,7 @@ class AppDrawer extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                        color: colors.textPrimary,
                       ),
                     ),
                     Text(
@@ -128,7 +134,7 @@ class AppDrawer extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -137,44 +143,60 @@ class AppDrawer extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              AppAvatar(
-                name: fullName,
-                imageUrl: profileImageUrl,
-                config: config,
-                radius: 24,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      fullName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              Navigator.of(context).pop();
+              onSelectRoute('/profile');
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  AppAvatar(
+                    key: ValueKey('${profileImageUrl}_$profileImageRevision'),
+                    name: fullName,
+                    imageUrl: profileImageUrl,
+                    config: config,
+                    radius: 24,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          fullName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          roles.isEmpty ? 'Member' : roles.join(' • '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: colors.primary,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      roles.isEmpty ? 'Member' : roles.join(' • '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  Icon(
+                    Icons.chevron_right,
+                    size: 20,
+                    color: colors.textSecondary,
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ],
       ),
@@ -182,6 +204,7 @@ class AppDrawer extends ConsumerWidget {
   }
 
   Widget _buildDrawerItem(BuildContext context, ResolvedNavigationItem item) {
+    final colors = context.appColors;
     final iconData = NavigationIconRegistry.resolve(item.icon);
 
     if (item.kind == NavigationItemKind.group) {
@@ -193,18 +216,14 @@ class AppDrawer extends ConsumerWidget {
           initiallyExpanded: hasSelectedChild,
           leading: Icon(
             iconData,
-            color: hasSelectedChild
-                ? AppColors.primary
-                : AppColors.textSecondary,
+            color: hasSelectedChild ? colors.primary : colors.textSecondary,
           ),
           title: Text(
             item.name,
             style: TextStyle(
               fontSize: 14,
               fontWeight: hasSelectedChild ? FontWeight.w700 : FontWeight.w600,
-              color: hasSelectedChild
-                  ? AppColors.primary
-                  : AppColors.textPrimary,
+              color: hasSelectedChild ? colors.primary : colors.textPrimary,
             ),
           ),
           childrenPadding: const EdgeInsets.only(left: 16),
@@ -219,6 +238,7 @@ class AppDrawer extends ConsumerWidget {
   }
 
   Widget _buildLeafTile(BuildContext context, ResolvedNavigationItem item) {
+    final colors = context.appColors;
     final route = item.route;
     final normalized = route == null ? '' : RouteRegistry.normalize(route);
     final isSelected =
@@ -229,10 +249,10 @@ class AppDrawer extends ConsumerWidget {
       key: ValueKey('drawer_item_${item.id}'),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       selected: isSelected,
-      selectedTileColor: AppColors.infoBackground,
+      selectedTileColor: colors.infoBackground,
       leading: Icon(
         NavigationIconRegistry.resolve(item.icon),
-        color: isSelected ? AppColors.primary : AppColors.textSecondary,
+        color: isSelected ? colors.primary : colors.textSecondary,
       ),
       title: Text(
         item.name,
@@ -241,7 +261,7 @@ class AppDrawer extends ConsumerWidget {
         style: TextStyle(
           fontSize: 14,
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-          color: isSelected ? AppColors.primary : AppColors.textPrimary,
+          color: isSelected ? colors.primary : colors.textPrimary,
         ),
       ),
       onTap: route == null

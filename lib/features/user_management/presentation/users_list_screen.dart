@@ -111,15 +111,16 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
   @override
   Widget build(BuildContext context) {
     final config = ref.watch(appConfigProvider);
+    final colors = context.appColors;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.scaffoldBackground,
       floatingActionButton: AppPermissionGate(
         anyRole: const ['TUTOR'],
         child: FloatingActionButton.extended(
           onPressed: _openCreateUser,
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.white,
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
           icon: const Icon(Icons.person_add_outlined),
           label: const Text('Add User'),
         ),
@@ -206,10 +207,10 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                                       user.fullName,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimary,
+                                        color: colors.textPrimary,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -219,9 +220,9 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                                           : user.mobileNumber,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12.5,
-                                        color: AppColors.textSecondary,
+                                        color: colors.textSecondary,
                                       ),
                                     ),
                                     const SizedBox(height: 6),
@@ -243,9 +244,9 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                                   ],
                                 ),
                               ),
-                              const Icon(
+                              Icon(
                                 Icons.chevron_right,
-                                color: AppColors.textSecondary,
+                                color: colors.textSecondary,
                               ),
                             ],
                           ),
@@ -285,6 +286,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
 
   Widget _buildPaginationBar() {
     final result = _result!;
+    final colors = context.appColors;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -292,10 +294,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
         children: [
           Text(
             'Total: ${result.total} • Page ${result.page}/${result.totalPages}',
-            style: const TextStyle(
-              fontSize: 12.5,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 12.5, color: colors.textSecondary),
           ),
           Row(
             children: [

@@ -10,12 +10,13 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Container(
       height: size,
       width: size,
       padding: const EdgeInsets.all(10),
-      decoration: const BoxDecoration(
-        color: AppColors.logoBackground,
+      decoration: BoxDecoration(
+        color: colors.logoBackground,
         shape: BoxShape.circle,
       ),
       child: ClipOval(

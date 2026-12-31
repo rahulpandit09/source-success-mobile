@@ -98,14 +98,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Scaffold(
       body: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColors.gradientStart, AppColors.white],
+            colors: [colors.gradientStart, colors.surface],
           ),
         ),
         child: SafeArea(
@@ -122,37 +123,34 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                       child: IconButton(
                         tooltip: 'Back',
                         onPressed: _handleBackToLogin,
-                        icon: const Icon(
-                          Icons.arrow_back,
-                          color: AppColors.primary,
-                        ),
+                        icon: Icon(Icons.arrow_back, color: colors.primary),
                       ),
                     ),
                     const SizedBox(height: 16),
                     const AppLogo(size: 120),
                     const SizedBox(height: 24),
-                    const Text(
+                    Text(
                       'Forgot password?',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                        color: colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Enter your registered email address '
                       'to receive password reset instructions.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 16,
                         height: 1.5,
-                        color: AppColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 32),
-                    _buildForgotPasswordCard(),
+                    _buildForgotPasswordCard(colors),
                   ],
                 ),
               ),
@@ -163,16 +161,17 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     );
   }
 
-  Widget _buildForgotPasswordCard() {
+  Widget _buildForgotPasswordCard(AppThemeColors colors) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: colors.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
+            color: colors.cardShadow,
             blurRadius: 22,
             offset: const Offset(0, 10),
           ),
@@ -188,8 +187,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: _isError
-                      ? AppColors.error.withValues(alpha: 0.08)
-                      : AppColors.successBackground,
+                      ? colors.errorBackground
+                      : colors.successBackground,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
@@ -197,7 +196,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: _isError ? AppColors.error : AppColors.success,
+                    color: _isError ? colors.error : colors.success,
                   ),
                 ),
               ),
@@ -210,10 +209,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               textInputAction: TextInputAction.done,
               enabled: !_isSubmitting,
               validator: _validateEmail,
-              prefixIcon: const Icon(
-                Icons.email_outlined,
-                color: AppColors.primary,
-              ),
+              prefixIcon: Icon(Icons.email_outlined, color: colors.primary),
             ),
             const SizedBox(height: 24),
             AppButton(
@@ -230,17 +226,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             const SizedBox(height: 16),
             TextButton.icon(
               onPressed: _handleBackToLogin,
-              icon: const Icon(
-                Icons.arrow_back,
-                size: 18,
-                color: AppColors.primary,
-              ),
-              label: const Text(
+              icon: Icon(Icons.arrow_back, size: 18, color: colors.primary),
+              label: Text(
                 'Back to login',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  color: colors.primary,
                 ),
               ),
             ),

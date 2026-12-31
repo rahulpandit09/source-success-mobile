@@ -15,12 +15,13 @@ class AppMoreMenu {
   }) async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.white,
+      backgroundColor: context.appColors.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
+        final colors = sheetContext.appColors;
         return SafeArea(
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -34,7 +35,7 @@ class AppMoreMenu {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.border,
+                    color: colors.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -42,12 +43,12 @@ class AppMoreMenu {
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                   child: Row(
                     children: [
-                      const Text(
+                      Text(
                         'More Options',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
+                          color: colors.textPrimary,
                         ),
                       ),
                       const Spacer(),
@@ -58,13 +59,13 @@ class AppMoreMenu {
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: colors.border),
                 if (items.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
+                  Padding(
+                    padding: const EdgeInsets.all(24),
                     child: Text(
                       'No additional menu items available.',
-                      style: TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: colors.textSecondary),
                     ),
                   )
                 else
@@ -90,12 +91,12 @@ class AppMoreMenu {
                             borderRadius: BorderRadius.circular(14),
                           ),
                           selected: isSelected,
-                          selectedTileColor: AppColors.infoBackground,
+                          selectedTileColor: colors.infoBackground,
                           leading: Icon(
                             NavigationIconRegistry.resolve(item.icon),
                             color: isSelected
-                                ? AppColors.primary
-                                : AppColors.textSecondary,
+                                ? colors.primary
+                                : colors.textSecondary,
                           ),
                           title: Text(
                             item.name,
@@ -104,13 +105,13 @@ class AppMoreMenu {
                                   ? FontWeight.w700
                                   : FontWeight.w600,
                               color: isSelected
-                                  ? AppColors.primary
-                                  : AppColors.textPrimary,
+                                  ? colors.primary
+                                  : colors.textPrimary,
                             ),
                           ),
-                          trailing: const Icon(
+                          trailing: Icon(
                             Icons.chevron_right,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                           ),
                           onTap: route == null
                               ? null

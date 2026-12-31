@@ -179,14 +179,15 @@ class _NavigationItemFormScreenState
     final routes = RouteRegistry.allRegisteredPaths;
     final icons = NavigationIconRegistry.knownIconKeys;
     final parents = _eligibleParents;
+    final colors = context.appColors;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
           widget.isEditing ? 'Edit Navigation Item' : 'New Navigation Item',
         ),
-        backgroundColor: AppColors.white,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.textPrimary,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -205,13 +206,13 @@ class _NavigationItemFormScreenState
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppColors.error.withValues(alpha: 0.08),
+                            color: colors.errorBackground,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
                             _error!,
-                            style: const TextStyle(
-                              color: AppColors.error,
+                            style: TextStyle(
+                              color: colors.error,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -271,11 +272,11 @@ class _NavigationItemFormScreenState
                               ? _parentId
                               : null,
                           isExpanded: true,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             labelText: 'Parent Group (optional)',
                             prefixIcon: Icon(
                               Icons.account_tree_outlined,
-                              color: AppColors.primary,
+                              color: colors.primary,
                             ),
                           ),
                           items: [
@@ -322,7 +323,7 @@ class _NavigationItemFormScreenState
                                 Icon(
                                   NavigationIconRegistry.resolve(key),
                                   size: 20,
-                                  color: AppColors.primary,
+                                  color: colors.primary,
                                 ),
                                 const SizedBox(width: 10),
                                 Text(key),
@@ -347,9 +348,9 @@ class _NavigationItemFormScreenState
                           labelText: _loadingPerms
                               ? 'Loading permissions...'
                               : 'Required Permission (optional)',
-                          prefixIcon: const Icon(
+                          prefixIcon: Icon(
                             Icons.lock_outline,
-                            color: AppColors.primary,
+                            color: colors.primary,
                           ),
                         ),
                         items: [

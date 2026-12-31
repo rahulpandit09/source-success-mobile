@@ -151,12 +151,13 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final config = ref.watch(appConfigProvider);
+    final colors = context.appColors;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('User Details'),
-        backgroundColor: AppColors.white,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.textPrimary,
         actions: [
           if (_user != null)
             AppPermissionGate(
@@ -256,8 +257,8 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                           child: OutlinedButton.icon(
                             onPressed: _mutating ? null : _deleteUser,
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.error,
-                              side: const BorderSide(color: AppColors.error),
+                              foregroundColor: colors.error,
+                              side: BorderSide(color: colors.error),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
@@ -279,6 +280,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
   }
 
   Widget _row(String label, String value) {
+    final colors = context.appColors;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -288,19 +290,16 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
             width: 140,
             child: Text(
               label,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 13, color: colors.textSecondary),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: colors.textPrimary,
               ),
             ),
           ),

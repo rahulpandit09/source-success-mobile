@@ -122,15 +122,13 @@ class ApiException implements Exception {
       case DioExceptionType.connectionError:
       case DioExceptionType.badCertificate:
         return const ApiException(
-          message:
-              'Unable to reach the server. Please check your internet connection.',
+          message: 'Unable to reach the server. Please check your internet connection.',
           isNetworkError: true,
         );
       case DioExceptionType.unknown:
         if (error.response == null) {
           return const ApiException(
-            message:
-                'Network error occurred. Please check your connection and try again.',
+            message: 'Network error occurred. Please check your connection and try again.',
             isNetworkError: true,
           );
         }
