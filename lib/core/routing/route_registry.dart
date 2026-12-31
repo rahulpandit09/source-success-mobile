@@ -67,7 +67,8 @@ class RouteRegistry {
       path: '/profile',
       title: 'Profile',
       icon: Icons.person_outline,
-      builder: (_, _, _) => const ProfileScreen(),
+      builder: (_, _, onNavigate) =>
+          ProfileScreen(onOpenSettings: () => onNavigate('/settings')),
     ),
 
     // Administration routes (Tutor-only endpoints in OpenAPI).
@@ -162,14 +163,12 @@ class RouteRegistry {
       path: '/settings',
       title: 'Settings',
       icon: Icons.settings_outlined,
-      allowedRoles: const ['TUTOR'],
       builder: (_, _, _) => const AppearanceSettingsScreen(),
     ),
     '/admin/settings': AppRouteDefinition(
       path: '/admin/settings',
       title: 'Settings',
       icon: Icons.settings_outlined,
-      allowedRoles: const ['TUTOR'],
       builder: (_, _, _) => const AppearanceSettingsScreen(),
     ),
 

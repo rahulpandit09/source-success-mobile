@@ -442,5 +442,139 @@ void main() {
         expect(ids, {'grp-admin', 'nav-profile'});
       },
     );
+
+    testWidgets(
+      'NavigationManagementScreen Quick Actions shows Perm badge and reactivates disabled entries',
+      (tester) async {
+        List<dynamic>? savedItems;
+        final adapter = MockHttpClientAdapter((options) async {
+          if (options.method == 'GET' &&
+              options.path == ApiEndpoints.adminNavigation) {
+            return MockHttpClientAdapter.envelope(
+              data: [
+                {
+                  'id': 'nav-tests',
+                  'parent_id': null,
+                  'code': 'NAV_TESTS',
+                  'name': 'Mock Tests',
+                  'item_type': 'ACTION',
+                  'route': '/tests/mock',
+                  'icon': 'edit',
+                  'permission_id': 'perm-tests',
+                  'permission_code': 'tests.view',
+                  'sort_order': 1,
+                  'is_active': true,
+                  'created_at': '2026-01-01T00:00:00Z',
+                  'updated_at': '2026-01-01T00:00:00Z',
+                },
+              ],
+            );
+          }
+          if (options.method == 'GET' &&
+              options.path == ApiEndpoints.adminRoles) {
+            return MockHttpClientAdapter.envelope(
+              data: [
+                {
+                  'id': 'role-student',
+                  'role_code': 'STUDENT',
+                  'role_name': 'Student',
+                  'description': 'Learner',
+                  'is_active': true,
+                  'created_at': '2026-01-01T00:00:00Z',
+                  'updated_at': '2026-01-01T00:00:00Z',
+                },
+              ],
+            );
+          }
+          if (options.method == 'GET' &&
+              options.path == ApiEndpoints.roleNavigation('role-student')) {
+            return MockHttpClientAdapter.envelope(
+              data: {
+                'role': {'id': 'role-student', 'role_code': 'STUDENT'},
+                'items': [
+                  {
+                    'id': 'map-1',
+                    'role_id': 'role-student',
+                    'navigation_item_id': 'nav-tests',
+                    'code': 'NAV_TESTS',
+                    'name': 'Mock Tests',
+                    'item_type': 'ACTION',
+                    'route': '/tests/mock',
+                    'icon': 'edit',
+                    'permission_code': 'tests.view',
+                    'show_in_drawer': false,
+                    'show_in_bottom_nav': false,
+                    'show_in_more': false,
+                    'show_in_quick_actions': false,
+                    'drawer_order': 0,
+                    'bottom_nav_order': 0,
+                    'more_order': 0,
+                    'quick_action_order': 0,
+                    'is_active': false,
+                  },
+                ],
+              },
+            );
+          }
+          if (options.method == 'PUT' &&
+              options.path == ApiEndpoints.roleNavigation('role-student')) {
+            savedItems = (options.data as Map)['items'] as List<dynamic>;
+            return MockHttpClientAdapter.envelope(
+              message: 'Role navigation updated',
+              data: {
+                'role': {'id': 'role-student', 'role_code': 'STUDENT'},
+                'items': const [],
+              },
+            );
+          }
+          return MockHttpClientAdapter.envelope(data: null);
+        });
+
+        final storage = InMemorySecureStorage();
+        final tokenManager = TokenManager(storage: storage);
+        const config = AppConfig(
+          apiBaseUrl: 'http://10.0.2.2:8000/api/v1',
+          allowInsecureHttp: true,
+        );
+        final client = ApiClient(
+          config: config,
+          tokenManager: tokenManager,
+          httpClientAdapter: adapter,
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appConfigProvider.overrideWithValue(config),
+              secureStorageProvider.overrideWithValue(storage),
+              tokenManagerProvider.overrideWithValue(tokenManager),
+              apiClientProvider.overrideWithValue(client),
+            ],
+            child: const MaterialApp(
+              home: NavigationManagementScreen(initialTabIndex: 1),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Quick Actions'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Perm: tests.view'), findsOneWidget);
+        await tester.tap(find.byType(Checkbox).first);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('SAVE MAPPING'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(savedItems, isNotNull);
+        final saved = Map<String, dynamic>.from(savedItems!.single as Map);
+        expect(saved['navigation_item_id'], 'nav-tests');
+        expect(saved['show_in_quick_actions'], isTrue);
+        expect(saved['is_active'], isTrue);
+      },
+    );
   });
 }

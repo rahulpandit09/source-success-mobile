@@ -3,16 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/app_error_state.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_permission_gate.dart';
 import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/app_status_badge.dart';
+import '../../authentication/data/models/auth_models.dart';
+import '../../authentication/providers/auth_provider.dart';
 import '../data/models/user_management_models.dart';
 import '../providers/user_management_providers.dart';
 import 'user_detail_screen.dart';
@@ -37,6 +41,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
   bool? _activeFilter;
   bool _loading = true;
   String? _error;
+  final Set<String> _togglingUserIds = <String>{};
 
   @override
   void initState() {
@@ -108,9 +113,93 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
     }
   }
 
+  Future<void> _toggleUserStatus(UserProfile user) async {
+    if (!ref.read(permissionCheckerProvider).hasRole(AppConstants.roleTutor)) {
+      return;
+    }
+    if (_togglingUserIds.contains(user.id)) return;
+
+    final currentUserId = ref.read(authProvider).user?.id;
+    if (currentUserId != null && user.id == currentUserId) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('You cannot deactivate your own account.'),
+          ),
+        );
+      return;
+    }
+
+    final nextStatus = !user.isActive;
+    final confirmed = await AppDialog.confirm(
+      context,
+      title: nextStatus ? 'Activate User' : 'Deactivate User',
+      message: nextStatus
+          ? 'Are you sure you want to activate ${user.fullName}? They will be able to sign in again.'
+          : 'Are you sure you want to deactivate ${user.fullName}? This will revoke their active sessions and prevent them from signing in.',
+      confirmText: nextStatus ? 'Activate' : 'Deactivate',
+      isDestructive: !nextStatus,
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _togglingUserIds.add(user.id));
+    try {
+      final response = await ref
+          .read(userManagementServiceProvider)
+          .updateUserStatus(userId: user.id, isActive: nextStatus);
+      if (!mounted) return;
+
+      final updatedUser = response.data;
+      if (_activeFilter != null) {
+        await _fetchUsers(page: _page);
+      } else if (_result != null && updatedUser != null) {
+        final updatedItems = _result!.items
+            .map((entry) => entry.id == user.id ? updatedUser : entry)
+            .toList(growable: false);
+        setState(() {
+          _result = UserListResult(
+            items: updatedItems,
+            total: _result!.total,
+            page: _result!.page,
+            pageSize: _result!.pageSize,
+            totalPages: _result!.totalPages,
+          );
+        });
+      } else {
+        await _fetchUsers(page: _page);
+      }
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              response.message.isNotEmpty
+                  ? response.message
+                  : (nextStatus
+                        ? '${user.fullName} activated.'
+                        : '${user.fullName} deactivated.'),
+            ),
+          ),
+        );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(e.detailedMessage)));
+    } finally {
+      if (mounted) {
+        setState(() => _togglingUserIds.remove(user.id));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final config = ref.watch(appConfigProvider);
+    final currentUserId = ref.watch(authProvider).user?.id;
     final colors = context.appColors;
 
     return Scaffold(
@@ -187,6 +276,9 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                           return _buildPaginationBar();
                         }
                         final user = _result!.items[index];
+                        final isSelf =
+                            currentUserId != null && user.id == currentUserId;
+                        final isToggling = _togglingUserIds.contains(user.id);
                         return AppCard(
                           onTap: () => _openUserDetail(user.id),
                           padding: const EdgeInsets.all(14),
@@ -204,7 +296,9 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      user.fullName,
+                                      isSelf
+                                          ? '${user.fullName} (You)'
+                                          : user.fullName,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
@@ -243,6 +337,35 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                                     ),
                                   ],
                                 ),
+                              ),
+                              AppPermissionGate(
+                                anyRole: const ['TUTOR'],
+                                child: isToggling
+                                    ? const Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                        ),
+                                        child: SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        ),
+                                      )
+                                    : Tooltip(
+                                        message: isSelf
+                                            ? 'You cannot deactivate your own account'
+                                            : (user.isActive
+                                                  ? 'Deactivate user'
+                                                  : 'Activate user'),
+                                        child: Switch.adaptive(
+                                          value: user.isActive,
+                                          onChanged: isSelf
+                                              ? null
+                                              : (_) => _toggleUserStatus(user),
+                                        ),
+                                      ),
                               ),
                               Icon(
                                 Icons.chevron_right,

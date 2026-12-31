@@ -7,6 +7,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_controller.dart';
 import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -15,6 +16,7 @@ import '../../../shared/widgets/app_status_badge.dart';
 import '../../authentication/data/models/auth_models.dart';
 import '../../authentication/presentation/change_password_screen.dart';
 import '../../authentication/providers/auth_provider.dart';
+import '../../settings/presentation/appearance_settings_screen.dart';
 import '../data/profile_image_picker.dart';
 import '../data/profile_service.dart';
 
@@ -27,7 +29,9 @@ final profileImagePickerProvider = Provider<ProfileImagePicker>((ref) {
 });
 
 class ProfileScreen extends ConsumerStatefulWidget {
-  const ProfileScreen({super.key});
+  final VoidCallback? onOpenSettings;
+
+  const ProfileScreen({super.key, this.onOpenSettings});
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
@@ -386,6 +390,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
+    final appearance = ref.watch(themeControllerProvider);
     final config = ref.watch(appConfigProvider);
     final user = auth.user;
     final colors = context.appColors;
@@ -570,6 +575,62 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   'Profile details are managed by your coaching administrator.',
                   style: TextStyle(fontSize: 12, color: colors.textSecondary),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          AppCard(
+            onTap: () {
+              if (widget.onOpenSettings != null) {
+                widget.onOpenSettings!();
+                return;
+              }
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('Settings')),
+                    body: const AppearanceSettingsScreen(),
+                  ),
+                ),
+              );
+            },
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: colors.infoBackground,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(Icons.palette_outlined, color: colors.primary),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Appearance & Settings',
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${appearance.palette.label} • ${appearance.fontStyle.label}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: colors.textSecondary),
               ],
             ),
           ),

@@ -30,6 +30,12 @@ class AppDrawer extends ConsumerWidget {
     final user = auth.user;
     final colors = context.appColors;
 
+    final hasDefaultProfile = !_containsAnyRoute(items, const ['/profile']);
+    final hasDefaultSettings = !_containsAnyRoute(items, const [
+      '/settings',
+      '/admin/settings',
+    ]);
+
     return Drawer(
       backgroundColor: colors.surface,
       child: SafeArea(
@@ -45,7 +51,7 @@ class AppDrawer extends ConsumerWidget {
             ),
             Divider(height: 1, color: colors.border),
             Expanded(
-              child: items.isEmpty
+              child: items.isEmpty && !hasDefaultProfile && !hasDefaultSettings
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
@@ -61,9 +67,33 @@ class AppDrawer extends ConsumerWidget {
                         horizontal: 12,
                         vertical: 8,
                       ),
-                      children: items
-                          .map((item) => _buildDrawerItem(context, item))
-                          .toList(),
+                      children: [
+                        ...items.map((item) => _buildDrawerItem(context, item)),
+                        if (hasDefaultProfile || hasDefaultSettings) ...[
+                          if (items.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Divider(height: 1, color: colors.border),
+                            ),
+                          if (hasDefaultProfile)
+                            _buildDefaultTile(
+                              context,
+                              colors: colors,
+                              icon: Icons.person_outline,
+                              label: 'Profile',
+                              route: '/profile',
+                            ),
+                          if (hasDefaultSettings)
+                            _buildDefaultTile(
+                              context,
+                              colors: colors,
+                              icon: Icons.settings_outlined,
+                              label: 'Settings',
+                              route: '/settings',
+                              matchRoutes: const ['/admin/settings'],
+                            ),
+                        ],
+                      ],
                     ),
             ),
             Divider(height: 1, color: colors.border),
@@ -271,6 +301,60 @@ class AppDrawer extends ConsumerWidget {
               onSelectRoute(route);
             },
     );
+  }
+
+  Widget _buildDefaultTile(
+    BuildContext context, {
+    required AppThemeColors colors,
+    required IconData icon,
+    required String label,
+    required String route,
+    List<String> matchRoutes = const [],
+  }) {
+    final normalizedSelected = RouteRegistry.normalize(selectedRoute);
+    final candidates = [route, ...matchRoutes].map(RouteRegistry.normalize);
+    final isSelected = candidates.contains(normalizedSelected);
+
+    return ListTile(
+      key: ValueKey('drawer_default_$route'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      selected: isSelected,
+      selectedTileColor: colors.infoBackground,
+      leading: Icon(
+        icon,
+        color: isSelected ? colors.primary : colors.textSecondary,
+      ),
+      title: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          color: isSelected ? colors.primary : colors.textPrimary,
+        ),
+      ),
+      onTap: () {
+        Navigator.of(context).pop();
+        onSelectRoute(route);
+      },
+    );
+  }
+
+  bool _containsAnyRoute(
+    List<ResolvedNavigationItem> list,
+    List<String> targetRoutes,
+  ) {
+    final normalizedTargets = targetRoutes.map(RouteRegistry.normalize).toSet();
+    for (final item in list) {
+      if (item.kind == NavigationItemKind.group) {
+        if (_containsAnyRoute(item.children, targetRoutes)) return true;
+      } else if (item.route != null &&
+          normalizedTargets.contains(RouteRegistry.normalize(item.route!))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   bool _groupContainsRoute(ResolvedNavigationItem group, String route) {

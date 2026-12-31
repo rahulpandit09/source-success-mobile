@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/dashboard_stat_card.dart';
 import '../../authentication/providers/auth_provider.dart';
 import '../../navigation/providers/navigation_provider.dart';
@@ -58,6 +59,48 @@ class TeacherDashboard extends ConsumerWidget {
               onSelectRoute: onSelectRoute,
             ),
           ],
+          const SizedBox(height: 16),
+          AppCard(
+            onTap: () => onSelectRoute('/settings'),
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: colors.infoBackground,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(Icons.settings_outlined, color: colors.primary),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Settings',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Appearance mode, corporate colors & typography',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: colors.textSecondary),
+              ],
+            ),
+          ),
           const SizedBox(height: 16),
           Text(
             'Assigned courses, batches, and class metrics will display here once the corresponding backend APIs are available.',

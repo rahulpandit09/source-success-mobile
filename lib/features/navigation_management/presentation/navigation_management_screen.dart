@@ -537,10 +537,29 @@ class _NavigationManagementScreenState
                     const SizedBox(width: 6),
                     _placementChip('Bottom Nav', 'BOTTOM'),
                     const SizedBox(width: 6),
-                    _placementChip('More Menu', 'MORE'),
+                    _placementChip('More (Drawer)', 'MORE'),
                     const SizedBox(width: 6),
                     _placementChip('Quick Actions', 'QUICK'),
                   ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.infoBackground,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _placementHelperText(role.roleName),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colors.textPrimary,
+                    height: 1.35,
+                  ),
                 ),
               ),
             ],
@@ -637,6 +656,26 @@ class _NavigationManagementScreenState
                                           color: colors.textSecondary,
                                         ),
                                       ),
+                                      if (!item.isActive ||
+                                          item.permissionCode != null) ...[
+                                        const SizedBox(height: 4),
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 4,
+                                          children: [
+                                            if (!item.isActive)
+                                              const AppStatusBadge.inactive(
+                                                label: 'Item Inactive',
+                                              ),
+                                            if (item.permissionCode != null)
+                                              AppStatusBadge(
+                                                label:
+                                                    'Perm: ${item.permissionCode}',
+                                                tone: StatusBadgeTone.warning,
+                                              ),
+                                          ],
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),
@@ -708,18 +747,39 @@ class _NavigationManagementScreenState
     );
   }
 
+  String _placementHelperText(String roleName) {
+    return switch (_placementTab) {
+      'BOTTOM' =>
+        'Bottom Nav: Shows up to 4 top-level pages at the bottom bar for $roleName. Items with a Perm badge also require that permission in Roles & Permissions.',
+      'MORE' =>
+        'More (Drawer): Additional items routed into the 3-line side Drawer for $roleName.',
+      'QUICK' =>
+        'Quick Actions: Shortcut cards shown on the $roleName Dashboard. Active items only appear if $roleName also has any required Perm in Roles & Permissions.',
+      _ =>
+        'Drawer: Shows in the 3-line side menu for $roleName. Checking a submenu automatically includes its parent menu.',
+    };
+  }
+
   void _togglePlacement({
     required NavigationItemAdmin item,
     required RoleNavigationEntryInput entry,
     required bool checked,
   }) {
     setState(() {
-      _roleMappings[item.id] = switch (_placementTab) {
+      final updated = switch (_placementTab) {
         'BOTTOM' => entry.copyWith(showInBottomNav: checked),
         'MORE' => entry.copyWith(showInMore: checked),
         'QUICK' => entry.copyWith(showInQuickActions: checked),
         _ => entry.copyWith(showInDrawer: checked),
       };
+      final anyPlacementEnabled =
+          updated.showInDrawer ||
+          updated.showInBottomNav ||
+          updated.showInMore ||
+          updated.showInQuickActions;
+      _roleMappings[item.id] = updated.copyWith(
+        isActive: anyPlacementEnabled ? true : updated.isActive,
+      );
 
       if (_placementTab == 'DRAWER') {
         if (checked && item.parentId != null) {
@@ -728,7 +788,10 @@ class _NavigationManagementScreenState
           final parentEntry =
               _roleMappings[parentId] ??
               RoleNavigationEntryInput(navigationItemId: parentId);
-          _roleMappings[parentId] = parentEntry.copyWith(showInDrawer: true);
+          _roleMappings[parentId] = parentEntry.copyWith(
+            showInDrawer: true,
+            isActive: true,
+          );
         } else if (!checked && item.itemType.toUpperCase() == 'GROUP') {
           // Unchecking a menu group also unchecks its submenus in Drawer.
           for (final child in _items.where((c) => c.parentId == item.id)) {

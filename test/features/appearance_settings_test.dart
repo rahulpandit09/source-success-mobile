@@ -258,24 +258,22 @@ void main() {
     );
   });
 
-  group('Role-based access to Settings', () {
-    test(
-      'RouteRegistry grants /settings and /admin/settings only to TUTOR',
-      () {
-        final tutor = PermissionChecker(roles: const ['TUTOR']);
-        final teacher = PermissionChecker(roles: const ['TEACHER']);
-        final student = PermissionChecker(roles: const ['STUDENT']);
+  group('Common default access to Profile & Settings across all roles', () {
+    test('RouteRegistry grants /profile, /settings, and /admin/settings to TUTOR, TEACHER, and STUDENT', () {
+      final tutor = PermissionChecker(roles: const ['TUTOR']);
+      final teacher = PermissionChecker(roles: const ['TEACHER']);
+      final student = PermissionChecker(roles: const ['STUDENT']);
 
-        expect(RouteRegistry.canAccess('/settings', tutor), isTrue);
-        expect(RouteRegistry.canAccess('/admin/settings', tutor), isTrue);
-        expect(RouteRegistry.canAccess('/settings', teacher), isFalse);
-        expect(RouteRegistry.canAccess('/admin/settings', teacher), isFalse);
-        expect(RouteRegistry.canAccess('/settings', student), isFalse);
-        expect(RouteRegistry.canAccess('/admin/settings', student), isFalse);
-      },
-    );
+      for (final checker in [tutor, teacher, student]) {
+        expect(RouteRegistry.canAccess('/profile', checker), isTrue);
+        expect(RouteRegistry.canAccess('/settings', checker), isTrue);
+        expect(RouteRegistry.canAccess('/admin/settings', checker), isTrue);
+      }
+      expect(RouteRegistry.canAccess('/users', teacher), isFalse);
+      expect(RouteRegistry.canAccess('/users', student), isFalse);
+    });
 
-    testWidgets('Student navigating to /admin/settings sees Access Denied', (
+    testWidgets('Student navigating to Tutor-only /users sees Access Denied', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -284,7 +282,7 @@ void main() {
             body: Builder(
               builder: (context) => AppRouter.buildScreen(
                 context: context,
-                route: '/admin/settings',
+                route: '/users',
                 checker: PermissionChecker(roles: const ['STUDENT']),
                 onNavigate: (_) {},
               ),
@@ -295,39 +293,69 @@ void main() {
       expect(find.text('Access Denied'), findsOneWidget);
     });
 
-    testWidgets(
-      'Tutor taps Settings on Administration dashboard to open AppearanceSettingsScreen',
-      (tester) async {
-        tester.view.physicalSize = const Size(560, 960);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
+    for (final role in const ['TUTOR', 'TEACHER', 'STUDENT']) {
+      testWidgets(
+        '$role accesses Profile & Settings by default from Drawer, Profile, and Dashboard',
+        (tester) async {
+          tester.view.physicalSize = const Size(560, 960);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
 
-        SharedPreferences.setMockInitialValues({});
-        final repo = SharedPreferencesThemeRepository(
-          await SharedPreferences.getInstance(),
-        );
+          SharedPreferences.setMockInitialValues({});
+          final repo = SharedPreferencesThemeRepository(
+            await SharedPreferences.getInstance(),
+          );
 
-        late WidgetRef appRef;
-        await tester.pumpWidget(
-          _buildMyAppWithSettings(
-            authState: _authStateForRole('TUTOR'),
-            themeRepo: repo,
-            onRef: (ref) => appRef = ref,
-          ),
-        );
-        await tester.pumpAndSettle();
+          late WidgetRef appRef;
+          await tester.pumpWidget(
+            _buildMyAppWithSettings(
+              authState: _authStateForRole(role),
+              themeRepo: repo,
+              onRef: (ref) => appRef = ref,
+            ),
+          );
+          await tester.pumpAndSettle();
 
-        await tester.drag(find.byType(ListView).first, const Offset(0, -400));
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Settings'));
-        await tester.tap(find.text('Settings'));
-        await tester.pumpAndSettle();
+          // Drawer includes Profile & Settings by default when omitted by backend.
+          await tester.tap(find.byTooltip('Open navigation menu'));
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const ValueKey('drawer_default_/profile')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('drawer_default_/settings')),
+            findsOneWidget,
+          );
 
-        expect(appRef.read(activeRouteProvider), '/admin/settings');
-        expect(find.byType(AppearanceSettingsScreen), findsOneWidget);
-        expect(find.text('Appearance & Theme'), findsOneWidget);
-      },
-    );
+          await tester.tap(
+            find.byKey(const ValueKey('drawer_default_/settings')),
+          );
+          await tester.pumpAndSettle();
+          expect(appRef.read(activeRouteProvider), '/settings');
+          expect(find.byType(AppearanceSettingsScreen), findsOneWidget);
+
+          // Open Profile via Drawer default item, then open Settings from Profile.
+          await tester.tap(find.byTooltip('Open navigation menu'));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.byKey(const ValueKey('drawer_default_/profile')),
+          );
+          await tester.pumpAndSettle();
+          expect(appRef.read(activeRouteProvider), '/profile');
+
+          await tester.scrollUntilVisible(
+            find.text('Appearance & Settings'),
+            180,
+            scrollable: find.byType(Scrollable).last,
+          );
+          await tester.tap(find.text('Appearance & Settings'));
+          await tester.pumpAndSettle();
+          expect(appRef.read(activeRouteProvider), '/settings');
+          expect(find.byType(AppearanceSettingsScreen), findsOneWidget);
+        },
+      );
+    }
   });
 
   group('AppearanceSettingsScreen interactions & global theme updates', () {

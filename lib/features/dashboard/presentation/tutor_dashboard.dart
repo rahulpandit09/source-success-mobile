@@ -122,6 +122,22 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
               style: TextStyle(fontSize: 12, color: colors.error),
             ),
           ],
+          if (nav.quickActions.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            Text(
+              'Quick Actions',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: colors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 10),
+            QuickActionGrid(
+              items: nav.quickActions,
+              onSelectRoute: widget.onSelectRoute,
+            ),
+          ],
           const SizedBox(height: 22),
           AppPermissionGate(
             anyRole: const ['TUTOR'],
@@ -172,22 +188,6 @@ class _TutorDashboardState extends ConsumerState<TutorDashboard> {
               ],
             ),
           ),
-          if (nav.quickActions.isNotEmpty) ...[
-            const SizedBox(height: 22),
-            Text(
-              'Quick Actions',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: colors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 10),
-            QuickActionGrid(
-              items: nav.quickActions,
-              onSelectRoute: widget.onSelectRoute,
-            ),
-          ],
         ],
       ),
     );
